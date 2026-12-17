@@ -1,9 +1,78 @@
+/* não redesenha a tela no meio de um toque/clique (senão o botão some e o clique se perde) */
+const HOLD = { down: false, pend: false, at: 0 };
+function holdRender(fn) { if (HOLD.down && Date.now() - HOLD.at < 1500) { HOLD.pend = fn; return true; } return false; }
+document.addEventListener("pointerdown", () => { HOLD.down = true; HOLD.at = Date.now(); }, true);
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { HOLD.down = false; if (HOLD.pend) { const f = HOLD.pend; HOLD.pend = false; setTimeout(f, 40); } }, true));
 /* ================= Guerra de Clubes: telas e rede ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
 const MYPID = store("gc_pid") || (() => { const p = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store("gc_pid", p); return p; })();
-const AVS = ["😎", "🦊", "🐸", "🐼", "🦁", "🐙", "👽", "🤖", "🐯", "🦄", "🐧", "🔥", "⚡", "🎯", "👑", "🐐"];
+/* ---------- camisas (avatar dos jogadores): padrões de clubes de verdade, sem escudo ---------- */
+// [padrão, cor 1, cor 2, cor 3, clube] · v listras verticais, h horizontais, s faixa diagonal, c faixa central, b faixa no peito, m mangas, x metades, p lisa
+const AVKITS = [
+  ["h", "#c8102e", "#111111", "", "Flamengo"], ["p", "#ffffff", "#111111", "", "Corinthians"], ["p", "#006437", "#ffffff", "", "Palmeiras"], ["b", "#ffffff", "#e30613", "#111111", "São Paulo"],
+  ["p", "#ffffff", "#111111", "", "Santos"], ["s", "#111111", "#ffffff", "", "Vasco"], ["v", "#8a1538", "#00613c", "#ffffff", "Fluminense"], ["v", "#111111", "#ffffff", "", "Botafogo"],
+  ["v", "#0d80bf", "#111111", "#ffffff", "Grêmio"], ["p", "#e30613", "#ffffff", "", "Internacional"], ["v", "#ffffff", "#111111", "", "Atlético-MG"], ["p", "#0033a0", "#ffffff", "", "Cruzeiro"],
+  ["b", "#ffffff", "#0055a4", "#e30613", "Bahia"], ["h", "#d0101b", "#0b3d91", "#ffffff", "Fortaleza"], ["h", "#d71920", "#111111", "", "Sport"], ["v", "#c8102e", "#111111", "", "Athletico-PR"],
+  ["v", "#111111", "#ffffff", "", "Ceará"], ["h", "#cc1010", "#111111", "", "Vitória"],
+  ["p", "#ffffff", "#e8c400", "", "Real Madrid"], ["v", "#a50044", "#004d98", "", "Barcelona"], ["p", "#6cabdd", "#ffffff", "", "Manchester City"], ["p", "#c8102e", "#ffffff", "", "Liverpool"],
+  ["p", "#da291c", "#111111", "", "Manchester United"], ["m", "#ef0107", "#ffffff", "", "Arsenal"], ["p", "#034694", "#ffffff", "", "Chelsea"], ["p", "#dc052d", "#ffffff", "", "Bayern"],
+  ["c", "#0a1d4a", "#d0101b", "#ffffff", "PSG"], ["v", "#ffffff", "#111111", "", "Juventus"], ["v", "#d0101b", "#111111", "", "Milan"], ["v", "#0a4aa6", "#111111", "", "Inter de Milão"],
+  ["p", "#fde100", "#111111", "", "Borussia Dortmund"], ["v", "#d0101b", "#ffffff", "", "Atlético de Madrid"], ["p", "#e30613", "#ffffff", "", "Benfica"], ["v", "#1d4fa8", "#ffffff", "", "Porto"]
+];
+const AVKITS_BR = 18; // as 18 primeiras são do Brasil
+function kitIdx(av, name) { const m = /^k(\d+)$/.exec(av || ""); if (m && AVKITS[+m[1]]) return +m[1]; let h = 0; for (const c of String(name || av || "?")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % AVKITS.length; }
+function kitSVG(k, txt) {
+  const [pat, c1, c2, c3x] = AVKITS[k] || AVKITS[0], c3 = c3x || c2, id = "kt" + (kitSVG.n = (kitSVG.n || 0) + 1);
+  const SH = "M30 12 L42 8 Q50 16 58 8 L70 12 L92 26 L82 44 L72 38 L72 92 L28 92 L28 38 L18 44 L8 26 Z";
+  let d = "";
+  if (pat === "v") for (let i = 1; i < 9; i += 2) d += `<rect x="${i * 11.1}" y="0" width="11.1" height="100" fill="${c3x && i % 4 === 3 ? c3 : c2}"/>`;
+  if (pat === "h") for (let i = 1; i < 8; i += 2) d += `<rect x="0" y="${8 + i * 11}" width="100" height="11" fill="${c3x && i % 4 === 3 ? c3 : c2}"/>`;
+  if (pat === "s") d = `<path d="M18 20 L34 8 L86 92 L70 92 Z" fill="${c2}"/>`;
+  if (pat === "c") d = `<rect x="40" y="0" width="20" height="100" fill="${c2}"/>${c3x ? `<rect x="37" y="0" width="3" height="100" fill="${c3}"/><rect x="60" y="0" width="3" height="100" fill="${c3}"/>` : ""}`;
+  if (pat === "b") d = c3x ? `<rect x="0" y="38" width="100" height="7" fill="${c2}"/><rect x="0" y="45" width="100" height="4" fill="#ffffff"/><rect x="0" y="49" width="100" height="7" fill="${c3}"/>` : `<rect x="0" y="40" width="100" height="16" fill="${c2}"/>`;
+  if (pat === "m") d = `<path d="M70 12 L92 26 L82 44 L72 38 Z M30 12 L8 26 L18 44 L28 38 Z" fill="${c2}"/>`;
+  if (pat === "x") d = `<rect x="50" y="0" width="50" height="100" fill="${c2}"/>`;
+  const light = pat === "p" && /^#(f|e|6c|fd)/i.test(c1);
+  const t = txt ? `<text x="50" y="75" text-anchor="middle" font-family="Archivo, Inter, sans-serif" font-weight="900" font-size="32" fill="${light ? "#111" : "#fff"}" stroke="rgba(0,0,0,.5)" stroke-width="${light ? 0 : 1.2}">${String(txt).replace(/[<>&"]/g, "")}</text>` : "";
+  return `<svg class="kit" viewBox="4 4 92 92" aria-hidden="true"><defs><clipPath id="${id}"><path d="${SH}"/></clipPath></defs><path d="${SH}" fill="${c1}"/><g clip-path="url(#${id})">${d}</g><path d="M44 8 Q50 16 56 8 L58 9 Q50 22 42 9Z" fill="${pat === "p" ? c2 : "#fff"}"/><path d="${SH}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="2.5"/>${t}</svg>`;
+}
+function kitIni(name) { const w = String(name || "?").trim().split(/\s+/); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
+/* camisa de um jogador da sala (p = {av, name}) */
+function AV(p) { return p ? kitSVG(kitIdx(p.av, p.name), kitIni(p.name)) : kitSVG(0, "?"); }
+/* seletor de camisa da tela inicial: Brasil e Europa */
+const KSHORT = { "Manchester City": "Man. City", "Manchester United": "Man. United", "Inter de Milão": "Inter", "Borussia Dortmund": "Dortmund", "Atlético de Madrid": "Atl. Madrid", "Internacional": "Inter-RS", "Athletico-PR": "Athletico" };
+function kitPicker(cur, name) {
+  const k = /^k\d+$/.test(cur || "") ? kitIdx(cur, name) : -1, ini = kitIni(name || "?");
+  const b = i => `<button type="button" class="${i === k ? "on" : ""}" data-a="av" data-k="k${i}" title="${AVKITS[i][4]}" aria-label="Camisa do ${AVKITS[i][4]}">${kitSVG(i, ini)}<small>${KSHORT[AVKITS[i][4]] || AVKITS[i][4]}</small></button>`;
+  const all = AVKITS.map((_, i) => i);
+  return `<div class="kitg"><span class="kitl">🇧🇷 Brasil</span><div class="kits">${all.slice(0, AVKITS_BR).map(b).join("")}</div><span class="kitl">🇪🇺 Europa</span><div class="kits">${all.slice(AVKITS_BR).map(b).join("")}</div>${k >= 0 ? `<span class="kitsel">Você vai jogar com a camisa do <b>${AVKITS[k][4]}</b></span>` : ""}</div>`;
+}
+
+/* ---------- troca a tela sem derrubar o campo em que a pessoa está digitando ---------- */
+function setApp(html, root) {
+  root = root || document.getElementById("app");
+  const ae = document.activeElement;
+  const typing = ae && ae.id && root.contains(ae) && (ae.tagName === "TEXTAREA" || (ae.tagName === "INPUT" && /^(text|search|email|tel|url|password|)$/.test(ae.type || "")));
+  if (!typing) { root.innerHTML = html; return; }
+  const tmp = root.cloneNode(false); tmp.innerHTML = html;
+  const nw = tmp.querySelector("#" + (window.CSS && CSS.escape ? CSS.escape(ae.id) : ae.id));
+  if (!nw || nw.tagName !== ae.tagName) { root.innerHTML = html; return; }
+  const sync = (o, n) => { for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && a.name !== "value") o.removeAttribute(a.name); for (const a of [...n.attributes]) if (a.name !== "value" && o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); };
+  const walk = (o, n) => {
+    if (o === ae) { sync(o, n); return true; }
+    const nk = [...n.childNodes], ki = nk.findIndex(c => c === nw || (c.contains && c.contains(nw)));
+    const ok = [...o.childNodes].find(c => c === ae || (c.contains && c.contains(ae)));
+    if (ki < 0 || !ok || ok.nodeName !== nk[ki].nodeName) return false;
+    for (const c of [...o.childNodes]) if (c !== ok) o.removeChild(c);
+    nk.forEach((c, i) => { if (i < ki) o.insertBefore(c, ok); else if (i > ki) o.appendChild(c); });
+    if (o !== root) sync(o, n);
+    return walk(ok, nk[ki]);
+  };
+  if (!walk(root, tmp)) root.innerHTML = html;
+}
+
 const ORDER_MS = 4800, MATCH_MS = 17000, M0 = 1500, MPM = 150;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 let S = null;
@@ -18,7 +87,7 @@ function cl(p) { return CLUBES[(p && p.club) || 0] || CLUBES[0]; }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function isMobile() { return window.innerWidth < 900; }
 function online(pid) { return !S.on || S.on[pid] !== 0; }
-function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="--c:${p.color}">${p.av ? `<i class="av">${esc(p.av)}</i>` : `<span class="dot"></span>`}${esc(p.name)}${extra || ""}</span>`; }
+function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="--c:${p.color}"><i class="av">${AV(p)}</i>${esc(p.name)}${extra || ""}</span>`; }
 function dlEl(d) { return d ? `<b class="clock num" data-dl="${d}">–</b>` : ""; }
 function animDelay(t0) { return `animation-delay:${-Math.max(0, now() - t0)}ms`; }
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
@@ -56,7 +125,7 @@ function onSrv(m) {
 }
 function rooms() { try { return JSON.parse(store("gc_rooms") || "[]").filter(r => Date.now() - r.t < 2 * 864e5); } catch (e) { return []; } }
 function rememberRoom() { if (!S || !me()) return; const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, t: Date.now() }); store("gc_rooms", JSON.stringify(L.slice(0, 4))); }
-function leaveRoom() { if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("gc_last", null); history.replaceState(null, "", location.pathname); render(); }
+function leaveRoom() { UI.invite = ""; if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("gc_last", null); history.replaceState(null, "", location.pathname); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 function roomLink(code) { return location.origin + location.pathname + "?sala=" + code; }
 async function copyLink() { const url = roomLink(S.code); if (navigator.share && isMobile()) { try { await navigator.share({ title: "Guerra de Clubes", text: "Bora jogar! Sala " + S.code, url }); return; } catch (e) { } } try { await navigator.clipboard.writeText(url); toast("Link da sala copiado! Manda pros amigos."); } catch (e) { toast(url); } }
@@ -78,10 +147,11 @@ const LOGO = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradien
 
 /* ---------- moldura ---------- */
 function render() {
+  if (holdRender(render)) return;
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  $("#app").innerHTML = topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : "");
+  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : ""));
   if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -112,26 +182,33 @@ function mapSVG(own, opts) {
   let lines = "", tiles = "", regl = "", land = "";
   const done = new Set();
   UFS.forEach(u => land += `<circle cx="${X(u)}" cy="${Y(u)}" r="${U * 0.98}"/>`);
+  const RCOL = { N: "#2fbf71", NE: "#ff9f1c", CO: "#c77dff", SE: "#3fa9f5", S: "#ff4d61" };
+  let zones = ""; UFS.forEach(u => zones += `<circle cx="${X(u)}" cy="${Y(u)}" r="${U * 0.92}" fill="${RCOL[u[4]]}"/>`);
+  const mo = me() && me().obj, objUF = new Set(mo ? ({ ne: REGIONS.NE[1], ses: REGIONS.SE[1].concat(REGIONS.S[1]), nco: REGIONS.N[1].concat(REGIONS.CO[1]), big: BIG5 }[mo.id] || []) : []);
   UFS.forEach(u => ADJ[u[0]].forEach(v => { const k = [u[0], v].sort().join(); if (done.has(k)) return; done.add(k); const w = UFS[UFI[v]]; const same = own && own[u[0]] && own[u[0]] === own[v]; lines += `<line x1="${X(u)}" y1="${Y(u)}" x2="${X(w)}" y2="${Y(w)}" class="adj ${same ? "same" : ""}" ${same ? `style="--c:${pl(own[v]).color}"` : ""}/>`; }));
-  const RL = { N: [2.2, -0.35], NE: [8.6, 0.55], CO: [2.6, 5.4], SE: [8.9, 7.6], S: [3.2, 9.4] };
-  Object.entries(RL).forEach(([r, [x, y]]) => regl += `<text class="regl" x="${(x + ox) * U}" y="${(y + oy) * U}">${REGIONS[r][0]}</text>`);
+  const RL = { N: [2.2, -0.35], NE: [8.6, 0.55], CO: [2.6, 5.4], SE: [8.55, 8.45], S: [3.2, 9.4] };
+  Object.entries(RL).forEach(([r, [x, y]]) => regl += `<text class="regl" style="fill:${RCOL[r]}" x="${(x + ox) * U}" y="${(y + oy) * U}">${REGIONS[r][0]}</text>`);
   UFS.forEach(u => {
     const o = own ? own[u[0]] : null, p = o ? pl(o) : null, C = p ? cl(p) : null, cx = X(u), cy = Y(u);
     const sede = p && p.sede === u[0], can = opts.can && opts.can.includes(u[0]), sel = opts.sel === u[0], fight = opts.fight === u[0];
     const col = p ? p.color : "#2a3a5a";
     tiles += `<g class="uf ${can ? "can" : ""} ${sel ? "sel" : ""} ${fight ? "fight" : ""} ${p && p.pid === MYPID ? "mine" : ""}" ${can ? `data-a="selUF" data-k="${u[0]}"` : `data-a="infoUF" data-k="${u[0]}"`} style="--c:${col}">
-      <path d="${hexPath(cx, cy + 4, R)}" class="hsh"/><path d="${hexPath(cx, cy, R)}" class="hx"/><path d="${hexPath(cx, cy, R - 5)}" class="hin"/>${can || sel ? `<path d="${hexPath(cx, cy, R + 5)}" class="ring"/>` : ""}
-      ${C ? `<image href="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" x="${cx - 15}" y="${cy - 23}" width="30" height="30" class="cimg"/>` : ""}
+      <path d="${hexPath(cx, cy + 4, R)}" class="hsh"/><path d="${hexPath(cx, cy, R)}" class="hx"/><path d="${hexPath(cx, cy, R - 5)}" class="hin"/>${can || sel ? `<path d="${hexPath(cx, cy, R + 5)}" class="ring"/>` : ""}${objUF.has(u[0]) ? `<path d="${hexPath(cx, cy, R + 9)}" class="objr"/>` : ""}<clipPath id="hc${u[0]}"><path d="${hexPath(cx, cy, R - 6)}"/></clipPath>
+      ${C ? `<image href="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" x="${cx - 12}" y="${cy - 21}" width="24" height="24" preserveAspectRatio="xMidYMid meet" clip-path="url(#hc${u[0]})" class="cimg"/>` : ""}
       <rect x="${cx - 13}" y="${cy + (C ? 7 : -6)}" width="26" height="15" rx="7.5" class="ufb"/><text x="${cx}" y="${cy + (C ? 18.5 : 5.5)}" class="ufs">${u[0]}</text>
       ${sede ? `<text x="${cx + R * 0.62}" y="${cy - R * 0.45}" class="mk">★</text>` : ""}${u[6] ? `<text x="${cx - R * 0.66}" y="${cy - R * 0.42}" class="mk2">🏟️</text>` : ""}${u[7] ? `<text x="${cx - R * 0.66}" y="${cy + R * 0.62}" class="mk2">🌱</text>` : ""}
       <title>${esc(u[1])}${p ? " · " + esc(cl(p).n) : ""}${u[6] ? " · " + esc(u[6]) : ""}</title></g>`;
   });
   const defs = `<defs><radialGradient id="ocn" cx=".55" cy=".45" r=".75"><stop offset="0" stop-color="#12305a"/><stop offset="1" stop-color="#07152b"/></radialGradient><pattern id="grd" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="rgba(255,255,255,.045)" stroke-width="1"/></pattern><filter id="lnd" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/><feComponentTransfer><feFuncA type="table" tableValues="0 0 1 1"/></feComponentTransfer></filter></defs>`;
-  return `<svg class="map" viewBox="0 0 ${W} ${H}">${defs}<rect width="${W}" height="${H}" rx="22" fill="url(#ocn)"/><rect width="${W}" height="${H}" rx="22" fill="url(#grd)"/><g class="land" filter="url(#lnd)">${land}</g><g class="land2">${land}</g><text class="cmp" x="${W - 40}" y="${H - 40}">N ↑</text>${regl}${lines}${tiles}</svg>`;
+  return `<svg class="map" viewBox="0 0 ${W} ${H}">${defs}<rect width="${W}" height="${H}" rx="22" fill="url(#ocn)"/><rect width="${W}" height="${H}" rx="22" fill="url(#grd)"/><g class="land" filter="url(#lnd)">${land}</g><g class="land2">${land}</g><g class="zones" filter="url(#lnd)">${zones}</g><text class="cmp" x="${W - 40}" y="${H - 40}">N ↑</text>${regl}${lines}${tiles}</svg>`;
 }
 
 /* ---------- início ---------- */
+function inviteView() {
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+}
 function homeView() {
+  if (UI.invite && !NET.code) return inviteView();
   const fake = {}; const cols = ["#ff4d61", "#3fa9f5", "#f7c948", "#19c37d", "#a98bff"]; UFS.forEach((u, i) => fake[u[0]] = "x" + (i * 7 % 5));
   const save = S; S = { players: [0, 1, 2, 3, 4].map(i => ({ pid: "x" + i, color: cols[i], club: [0, 1, 5, 8, 12][i], sede: ["RJ", "SP", "MG", "RS", "BA"][i] })) };
   const map = mapSVG(fake); S = save;
@@ -145,7 +222,7 @@ function homeView() {
   <div class="card col play" id="jogar" style="margin-top:22px">
     <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link. Cada um escolhe o seu clube.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
-    <div class="f">Seu ícone<div class="avs">${AVS.map(a => `<button class="${(store("gc_av") || "") === a ? "on" : ""}" data-a="av" data-k="${a}">${a}</button>`).join("")}</div></div></div>
+    <div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${esc(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
@@ -160,8 +237,8 @@ function lobbyView() {
   const byUF = {}; CLUBES.forEach((c, i) => (byUF[c.uf] = byUF[c.uf] || []).push(i));
   return `<section class="banner"><div><span class="kick">Sala de espera</span><h2>Sala ${esc(S.code)}</h2><p>Manda o link pros amigos: quem abrir entra direto na sala.</p></div><div class="row bx"><button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/8 clubes</span></div></section>
   <div class="side"><div class="col">
-    ${my ? `<div class="card col"><h3>Escolha o seu clube</h3><span class="small muted">O clube vem com o elenco de verdade. A sede fica no estado dele. Se outro amigo já tiver a sede naquele estado, a sua vai para o estado vizinho livre mais próximo.</span>
-      <div class="clubs">${Object.keys(byUF).sort((a, b) => byUF[b].length - byUF[a].length).map(u => `<div class="ufg"><b>${esc(ufN(u))}</b><div>${byUF[u].map(i => { const c = CLUBES[i], by = taken[i], mine = by === MYPID; const ovr = c.sq.map(x => x[2]).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11; return `<button class="clb ${mine ? "on" : ""}" data-a="club" data-v="${i}" ${by && !mine ? "disabled" : ""}>${crest(c, "md")}<span>${esc(c.n)}</span><small>${st.bal ? "" : Math.round(ovr)}</small>${by && !mine ? `<em>${esc(pl(by).name)}</em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</div></div>` : ""}
+    ${my ? `<div class="card col"><h3>Escolha o seu clube</h3><span class="small muted">O clube vem com o elenco de verdade. A sede fica no estado dele. Se dois amigos escolherem clubes do mesmo estado, um sorteio no começo decide quem fica com a sede de verdade: o outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.</span>
+      <div class="clubs">${Object.keys(byUF).sort((a, b) => byUF[b].length - byUF[a].length).map(u => `<div class="ufg"><b>${esc(ufN(u))}</b><div>${byUF[u].map(i => { const c = CLUBES[i], by = taken[i], mine = by === MYPID; const ovr = c.sq.map(x => x[2]).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11; return `<button class="clb ${mine ? "on" : ""}" data-a="club" data-v="${i}" ${by && !mine ? "disabled" : ""}>${crest(c, "md")}<span>${esc(c.n)}</span>${st.bal ? "" : `<small class="ovb">${Math.round(ovr)}</small>`}${by && !mine ? `<em>${esc(pl(by).name)}</em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</div></div>` : ""}
     <div class="card col"><h3>Opções da guerra</h3><div class="grid2">
       <label class="f">Como vencer${seg("win", st.win, [["obj", "🎯 Objetivo secreto"], ["dom", "🗺️ Domínio do mapa"]], dis)}</label>
       ${st.win === "dom" ? `<label class="f">Domínio necessário${seg("dom", st.dom, [[50, "50%"], [60, "60%"], [75, "75%"]], dis)}</label>` : ""}
@@ -198,7 +275,7 @@ function clubCard(p) {
   const C = cl(p), G = S.g, turn = G.turn === p.pid && G.step === "turn";
   return `<div class="ccard ${turn ? "turn" : ""} ${p.out ? "outc" : ""} ${online(p.pid) ? "" : "off"}" style="--c:${p.color};--a:${C.a};--b:${C.b}">
     <div class="ch">${crest(C, "lg")}<div class="cn"><b>${esc(C.n)}</b>${tag(p.pid)}</div><span class="spacer"></span>${p.out ? `<span class="pill bad">eliminado</span>` : `<div class="tc"><b class="num">${p.terr || 0}</b><small>estados</small></div>`}</div>
-    ${p.out ? "" : `<div class="cst"><span title="Força do time titular">💪 <b>${p.str || 0}</b></span><span title="Dinheiro">💰 <b>${money(p.money || 0)}</b></span><span title="Renda por rodada">📈 +${p.inc || 0}</span><span>⭐ sede ${esc(p.sede || "")}</span></div>
+    ${p.exile && !p.out ? `<div class="sedenote">🏠 Casa original: ${esc(ufN(p.home))} · sede provisória em ${esc(ufN(p.sede))}</div>` : ""}${p.out ? "" : `<div class="cst"><span title="Força do time titular">💪 <b>${p.str || 0}</b></span><span title="Dinheiro">💰 <b>${money(p.money || 0)}</b></span><span title="Renda por rodada">📈 +${p.inc || 0}</span><span>⭐ sede ${esc(p.sede || "")}</span></div>
     <div class="row"><span class="small muted">${p.wins || 0}V ${p.draws || 0}E ${p.losses || 0}D</span><span class="spacer"></span><button class="btn sm ghost" data-a="squad" data-k="${p.pid}">Elenco</button></div>`}</div>`;
 }
 function squadModal(pid) {
@@ -206,6 +283,11 @@ function squadModal(pid) {
   return `<div class="modal" data-a="sqclose"><div class="mbox sqbox" data-stop="1"><button class="btn sm ghost mx" data-a="sqclose">${ic("x")}</button><div class="row">${crest(C, "lg")}<div><span class="kick">Elenco</span><h2>${esc(C.n)}</h2></div></div>
     <div class="scroll"><table class="tbl sqt"><tr><th>Jogador</th><th>Pos</th><th>Geral</th><th>Cansaço</th><th></th></tr>${sq.map(x => `<tr class="${x.inj || x.sus ? "dim" : ""}"><td>${esc(x.n)}<small>${x.from && x.from !== C.s ? " · veio do " + esc(x.from) : ""}</small></td><td>${esc(x.pos)}</td><td class="num"><b>${x.ovr}</b></td><td><span class="fat">${[0, 1, 2].map(i => `<i class="${i < (x.fat || 0) ? "on" : ""}"></i>`).join("")}</span></td><td>${x.inj ? `<span class="pill bad">🩹 ${x.inj}</span>` : ""}${x.sus ? `<span class="pill bad">🟥 suspenso</span>` : ""}</td></tr>`).join("")}</table></div>
     <span class="small muted">Cada jogo cansa os titulares (−3 de força por nível). Uma rodada sem jogar recupera um nível. Treinar no lugar de atacar recupera mais um.</span></div></div>`;
+}
+function myMarket(canBuy) {
+  const G = S.g, m = me(); if (!m || m.out) return "";
+  const L = (G.mk && G.mk[MYPID]) || [];
+  return `<div class="mkt"><div class="row"><b>🛒 Seu mercado da rodada</b><span class="spacer"></span><span class="small">💰 ${money(m.money)}</span></div>${L.length ? L.map(x => `<div class="mk ${x.star ? "star" : ""}"><span class="ov num">${x.ovr}</span><div><b>${x.star ? "⭐ " : ""}${esc(x.n)}</b><small>${esc(x.pos)} · ${x.age} anos · ${esc(x.from)}</small></div><span class="spacer"></span>${canBuy ? `<button class="btn sm ${m.money >= x.price ? "gold" : ""}" data-a="buy" data-k="${x.id}" ${m.money >= x.price ? "" : "disabled"}>${money(x.price)}</button>` : `<span class="small">${money(x.price)}</span>`}</div>`).join("") + (canBuy ? "" : `<span class="small muted">Você contrata na sua vez. Cada clube tem o seu mercado.</span>`) : `<span class="small muted">Mercado vazio nesta rodada.</span>`}</div>`;
 }
 function preview(uf) {
   const m = me(), d = pl(S.g.own[uf]), u = UFS[UFI[uf]], home = 0.5 + (u[6] ? 1 : 0) + (d.sede === uf ? 1.5 : 0);
@@ -226,8 +308,8 @@ function actionPanel() {
       body = (UI.sel && G.can.includes(UI.sel) ? preview(UI.sel) + `<div class="row"><button class="btn red big grow" data-a="atk">⚔️ Atacar ${esc(ufN(UI.sel))}</button><button class="btn" data-a="unsel">Trocar</button></div>`
         : `<div class="flash small">${G.can.length ? "Toque num estado inimigo que esteja brilhando no mapa para atacar." : "Nenhum estado inimigo faz fronteira com você."}</div>`)
         + `<button class="btn" data-a="pass">🏋️ Treinar (passar a vez e descansar o elenco)</button>`;
-      body += `<div class="mkt"><div class="row"><b>🛒 Mercado da rodada</b><span class="spacer"></span><span class="small">💰 ${money(m.money)}</span></div>${G.market.length ? G.market.map(x => `<div class="mk"><span class="ov num">${x.ovr}</span><div><b>${esc(x.n)}</b><small>${esc(x.pos)} · ${x.age} anos · ${esc(x.from)}</small></div><span class="spacer"></span><button class="btn sm ${m.money >= x.price ? "gold" : ""}" data-a="buy" data-k="${x.id}" ${m.money >= x.price ? "" : "disabled"}>${money(x.price)}</button></div>`).join("") : `<span class="small muted">Mercado vazio nesta rodada.</span>`}</div>`;
-    } else body = `<div class="flash small center">${esc(C.n)} está decidindo quem atacar…</div><div class="mkt"><b>🛒 Mercado da rodada</b>${G.market.map(x => `<div class="mk"><span class="ov num">${x.ovr}</span><div><b>${esc(x.n)}</b><small>${esc(x.pos)} · ${esc(x.from)}</small></div><span class="spacer"></span><span class="small">${money(x.price)}</span></div>`).join("")}</div>`;
+      body += myMarket(true);
+    } else body = `<div class="flash small center">${esc(C.n)} está decidindo quem atacar…</div>` + myMarket(false);
     return `<div class="card col apanel" style="--c:${p.color}"><div class="ahead">${crest(C, "md")}<b>${esc(C.n)}</b>${tag(G.turn)}<span class="spacer"></span>${dlEl(G.dl)}</div>${body}</div>`;
   }
   if (G.step === "match") return `<div class="card col apanel matchp" id="matchbox">${matchHTML()}</div>`;
@@ -244,7 +326,7 @@ function actionPanel() {
 function minuteNow(M) { return Math.max(0, Math.min(96, Math.floor((now() - M.t - M0) / MPM))); }
 function matchHTML() {
   const G = S.g, M = G.match; if (!M) return "";
-  const A = pl(M.a), D = pl(M.d), CA = cl(A), CD = cl(D), mn = minuteNow(M), done = now() - M.t > M0 + 96 * MPM || (G.skip && G.skip[M.a] && G.skip[M.d]);
+  const A = pl(M.a), D = pl(M.d), CA = cl(A), CD = cl(D), mn = minuteNow(M), done = now() - M.t > M0 + 96 * MPM || (G.skip && Object.keys(G.skip).length);
   const evs = M.ev.filter(e => done || e.m <= mn); const sc = [0, 0]; evs.forEach(e => { if (e.k === "goal") sc[e.s]++; });
   const EI = { goal: "⚽", yel: "🟨", red: "🟥", inj: "🩹" };
   const can = M.a === MYPID || M.d === MYPID;
@@ -336,6 +418,7 @@ document.addEventListener("click", e => {
     case "mute": UI.mute = !UI.mute; store("gc_mute", UI.mute ? "1" : null); return r();
     case "copy": return copyLink();
     case "tab": UI.tab = k; return r();
+    case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
     case "av": store("gc_av", k); if (S && me()) act({ t: "avatar", av: k }); return r();
     case "create": case "join": case "rejoin": {
       const n = ($("#nm") && $("#nm").value.trim()) || UI.name; if (!n) { UI.err = "Coloque seu nome."; return r(); }
@@ -369,8 +452,12 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { UI.rules = false; UI.qr = false; UI.sqOf = null; render(); }
 });
 (function boot() {
+  if (!/^k\d+$/.test(store("gc_av") || "")) store("gc_av", "k" + Math.floor(Math.random() * AVKITS.length));
   const q = new URLSearchParams(location.search).get("sala");
-  if (q && /^[A-Za-z]{4}$/.test(q)) { UI.invite = q.toUpperCase(); if (UI.name && store("gc_last") === UI.invite) srvConnect(UI.invite, false); }
+  if (q && /^[A-Za-z]{4}$/.test(q)) { UI.invite = q.toUpperCase(); if (UI.name) srvConnect(UI.invite, false); }
   render();
   if (UI.invite && !NET.code) setTimeout(() => { const el = $("#jogar"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 200);
 })();
+
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "nm" && !S) { e.preventDefault(); const b = document.querySelector(UI.invite ? '[data-a="join"]' : '[data-a="create"]'); if (b) b.click(); } });
+document.addEventListener("input", e => { if (e.target && e.target.id === "nm") document.querySelectorAll(".kits text").forEach(x => { x.textContent = kitIni(e.target.value || "?"); }); });

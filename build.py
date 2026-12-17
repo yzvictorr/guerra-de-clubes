@@ -20,6 +20,6 @@ cfg = os.path.join(D, 'docs', 'config.js')
 if not os.path.exists(cfg):
     open(cfg, 'w', encoding='utf-8').write('// endereço do servidor das salas (Cloudflare). Troque se o endereço do Worker for outro.\nwindow.CG_SERVER = "";\n')
 open(os.path.join(D, 'server', 'worker.js'), 'w', encoding='utf-8').write(
-    '// GERADO pelo build.py a partir de src/. Não edite aqui.\n' + dados + '\n' + pal + '\n' + eng + '\n' + src('server.js'))
+    '// GERADO pelo build.py a partir de src/. Não edite aqui.\n' + dados + '\n' + nomod(src('mundo.js')) + '\n' + pal + '\n' + eng + '\n' + src('server.js'))
 open(os.path.join(D, 'docs', 'logo.svg'), 'w', encoding='utf-8').write(LOGO + '\n')
 print('ok: docs/index.html, server/worker.js')
