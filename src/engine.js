@@ -77,14 +77,25 @@ function objText(S, o) { if (!o) return ""; const base = OBJS.find(x => x.id ===
 /* ---------- início ---------- */
 function start(S, t) {
   const st = S.settings, order = shuffle(S.players.map(p => p.pid)), taken = new Set(), own = {};
+  // sorteio de elencos: todos os jogadores de todos os clubes num pote só, separados por posição
+  let RPOOL = null;
+  if (st.bal === 2) {
+    RPOOL = { _all: [], _used: new Set() };
+    CLUBES.forEach(c => c.sq.forEach((x, j) => { const y = [x[0], x[1], x[2], x[3], c.s]; y.k = c.s + j; (RPOOL[x[1]] = RPOOL[x[1]] || []).push(y); }));
+    Object.keys(RPOOL).forEach(k => { if (Array.isArray(RPOOL[k]) && k !== "_all") shuffle(RPOOL[k]); });
+    RPOOL._all = shuffle(Object.keys(RPOOL).filter(k => Array.isArray(RPOOL[k]) && k !== "_all").reduce((a, k) => a.concat(RPOOL[k]), []));
+  }
   // sedes
   // quem divide estado com outro jogador: um sorteio decide quem fica com a sede de verdade
   shuffle(S.players.slice()).forEach(p => {
     const C = clubOf(p); p.out = false; p.outBy = null; p.money = 60; p.wins = 0; p.losses = 0; p.draws = 0; p.picks = 0;
     p.sede = bfsFree(C.uf, taken); taken.add(p.sede); own[p.sede] = p.pid; p.home = C.uf;
     if (p.sede !== C.uf) { p.money += 25; p.exile = 1; }
-    p.sq = C.sq.map(x => mk(x[0], x[1], x[2], x[3], C.s));
-    if (st.bal) { const d = (74.5 - top11avg(p.sq)) * 0.7; p.sq.forEach(x => x.ovr = Math.max(48, Math.min(94, Math.round(x.ovr + d)))); }
+    if (st.bal === 2) { // elenco sorteado: mesmas posições do clube, jogadores tirados de todos os clubes
+      const draw = pos => { for (const L of [RPOOL[pos] || [], RPOOL._all]) while (L.length) { const y = L.pop(); if (!RPOOL._used.has(y.k)) { RPOOL._used.add(y.k); return y; } } return null; };
+      p.sq = C.sq.map(x => { const y = draw(x[1]); return y ? mk(y[0], y[1], y[2], y[3], y[4]) : mk(x[0], x[1], x[2], x[3], C.s); });
+    } else p.sq = C.sq.map(x => mk(x[0], x[1], x[2], x[3], C.s));
+    if (st.bal === 1) { const d = (74.5 - top11avg(p.sq)) * 0.7; p.sq.forEach(x => x.ovr = Math.max(48, Math.min(94, Math.round(x.ovr + d)))); }
     fillSquad(S, p);
   });
   // resto do mapa dividido como no War
@@ -92,7 +103,8 @@ function start(S, t) {
   rest.forEach((u, i) => own[u] = order[i % order.length]);
   // agentes livres: jogadores dos clubes que ninguém escolheu
   const usedC = new Set(S.players.map(p => p.club)), pool = [];
-  CLUBES.forEach((c, i) => { if (!usedC.has(i)) c.sq.forEach(x => pool.push([x[0], x[1], x[2], x[3], c.s])); });
+  if (RPOOL) CLUBES.forEach(c => c.sq.forEach((x, j) => { if (!RPOOL._used.has(c.s + j)) pool.push([x[0], x[1], x[2], x[3], c.s]); }));
+  else CLUBES.forEach((c, i) => { if (!usedC.has(i)) c.sq.forEach(x => pool.push([x[0], x[1], x[2], x[3], c.s])); });
   S.g = { own, order: [], turnI: -1, turn: null, round: 0, step: "order", dl: 0, pool: shuffle(pool), market: [], match: null, pickS: null, hist: [], atk: {} };
   // objetivos secretos (que ainda não estejam cumpridos)
   if (st.win === "obj") S.players.forEach(p => {
@@ -244,7 +256,7 @@ function applyAction(S, a, pid, t) {
     if (a.t === "rename") { const n = cleanTxt(a.name, 16); if (!n) return false; p.name = n; return true; }
     if (a.t === "kick") { if (!host || a.pid === pid) return false; S.players = S.players.filter(x => x.pid !== a.pid); return true; }
     if (a.t === "club") { const i = +a.v; if (!(i >= 0 && i < CLUBES.length) || S.players.some(x => x.pid !== pid && x.club === i)) return false; p.club = i; return true; }
-    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], dom: [50, 60, 75], rounds: [0, 8, 12, 16], tTurn: [30, 45, 60], bal: [0, 1] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
+    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], dom: [50, 60, 75], rounds: [0, 8, 12, 16], tTurn: [30, 45, 60], bal: [0, 1, 2] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
     if (a.t === "start") { if (!host || S.players.length < 2) return false; S.log = []; S.win = null; S.phase = "game"; S.startT = t; start(S, t); return true; }
     return false;
   }

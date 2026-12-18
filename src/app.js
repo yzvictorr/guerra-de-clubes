@@ -1,6 +1,8 @@
 
 /* ---------- ícones desenhados (traço único, 24×24) no lugar dos emojis ---------- */
 const ICO = {
+  olho: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  olhox: '<path d="M3 3l18 18M10.6 6.1c.5-.1.9-.1 1.4-.1 6.4 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.7A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.5 2.5-1.3 4.1H9.8l-1.3-4.1z"/><path d="M12 7.6V3.2M15.5 10.1l4.2-1.4M14.2 14.2l2.6 3.6M9.8 14.2l-2.6 3.6M8.5 10.1L4.3 8.7"/>',
   chuteira: '<path d="M3 15.5V9.5h4.5l1.5 2h3.5l2-1.5h1.5c2.5 0 5 1.5 5 4v1.5z"/><path d="M3 15.5v1.5h18v-1.5M6.5 17v2.2M10.5 17v2.2M14.5 17v2.2M18.5 17v2.2M10 9.5l1.2-1.8M13 10l1.2-1.8"/>',
   celular: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.2h3"/>',
@@ -118,7 +120,9 @@ function setApp(html, root) {
 const ORDER_MS = 4800, MATCH_MS = 17000, M0 = 1500, MPM = 150;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 let S = null;
-const UI = { name: store("gc_name") || "", err: "", invite: "", rules: false, mute: !!store("gc_mute"), leaveAsk: false, tab: "mapa", sel: null, fxSeen: 0, sqOf: null };
+// modo streamer: esconde o código da sala na tela
+function codeTxt(c) { return UI.streamer ? "••••" : esc(c); }
+const UI = { streamer: !!store("gc_streamer"), name: store("gc_name") || "", err: "", invite: "", rules: false, mute: !!store("gc_mute"), leaveAsk: false, tab: "mapa", sel: null, fxSeen: 0, sqOf: null };
 const NET = { ws: null, code: null, seq: Date.now(), queue: [], tries: 0, hb: null, off: 0, joined: false };
 
 function me() { return S ? S.players.find(p => p.pid === MYPID) : null; }
@@ -133,7 +137,8 @@ function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="
 function dlEl(d) { return d ? `<b class="clock num" data-dl="${d}">–</b>` : ""; }
 function animDelay(t0) { return `animation-delay:${-Math.max(0, now() - t0)}ms`; }
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
-function crest(C, cls) { return `<span class="crw ${cls || ""}"><span class="crf" style="--a:${C.a};--b:${C.b}">${esc(C.s)}</span><img src="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" alt="" loading="lazy" onerror="this.remove()"></span>`; }
+const NOIMG = { 16439: 1 }; // escudos com fundo branco: usa o escudo desenhado
+function crest(C, cls) { return `<span class="crw ${cls || ""}"><span class="crf" style="--a:${C.a};--b:${C.b}">${esc(C.s)}</span>${NOIMG[C.id] ? "" : `<img src="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" alt="" loading="lazy" onerror="this.remove()">`}</span>`; }
 function money(v) { return `R$ ${Math.round(v)} mi`; }
 function ufN(u) { return UFS[UFI[u]][1]; }
 
@@ -165,8 +170,9 @@ function onSrv(m) {
     rememberRoom(); render(); effects(prev);
   }
 }
-function rooms() { try { return JSON.parse(store("gc_rooms") || "[]").filter(r => Date.now() - r.t < 2 * 864e5); } catch (e) { return []; } }
-function rememberRoom() { if (!S || !me()) return; const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, t: Date.now() }); store("gc_rooms", JSON.stringify(L.slice(0, 4))); }
+function rooms() { try { return JSON.parse(store("gc_rooms") || "[]").filter(r => Date.now() - r.t < 864e5).slice(0, 1); } catch (e) { return []; } }
+// só guarda a sala que ainda está rolando; partida encerrada sai da lista de "voltar"
+function rememberRoom() { if (!S || !me()) return; if (S.phase === "final") { if (rooms().some(r => r.code === S.code)) store("gc_rooms", JSON.stringify(rooms().filter(r => r.code !== S.code))); return; } store("gc_rooms", JSON.stringify([{ code: S.code, t: Date.now() }])); }
 function leaveRoom() { UI.invite = ""; if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("gc_last", null); history.replaceState(null, "", location.pathname); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 function roomLink(code) { return location.origin + location.pathname + "?sala=" + code; }
@@ -202,10 +208,10 @@ function render() {
 }
 function topBar() {
   const mob = isMobile();
-  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${esc(S.code)}</b>${mob ? "" : `<button class="btn sm ghost icb" data-a="copy">${ic("link")} Link</button>`}</span>` : "";
+  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b>${mob ? "" : `<button class="btn sm ghost icb" data-a="copy">${ic("link")} Link</button>`}</span>` : "";
   const rd = S && S.phase === "game" ? `<span class="chip">Rodada <b class="num">${S.g.round}${S.settings.rounds ? "/" + S.settings.rounds : ""}</b></span>` : "";
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Guerra <b>de Clubes</b></span>`}</div>${code}${mob ? "" : rd}<span class="spacer"></span>
-    <button class="btn sm ghost icb" data-a="mute">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules">${ic("help")}${mob ? "" : " Regras"}</button>
+    <button class="btn sm ghost icb ${UI.streamer ? "on" : ""}" data-a="streamer" title="Modo streamer (esconde o código da sala)">${ico(UI.streamer ? "olhox" : "olho")}</button><button class="btn sm ghost icb" data-a="mute">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules">${ic("help")}${mob ? "" : " Regras"}</button>
     ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"} icb" data-a="leave">${ic("exit")}${UI.leaveAsk ? " Sair mesmo?" : mob ? "" : " Sair"}</button>` : ""}</div></header>`;
 }
 function room() {
@@ -247,7 +253,7 @@ function mapSVG(own, opts) {
 
 /* ---------- início ---------- */
 function inviteView() {
-  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
 function homeView() {
   if (UI.invite && !NET.code) return inviteView();
@@ -260,13 +266,13 @@ function homeView() {
     <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules">Como funciona</button></div></div>
     <div class="hmap">${map}</div></section>
   <div class="feat4">${[[ico("espadas"), "1 ataque por rodada", "Escolha um estado vizinho de um rival. Atacar cansa o elenco, e quem perde entrega um jogador."], [ico("estadio"), "Partida simulada", "Escalação, cansaço, expulsões, lesões e mando de campo. Estádios gigantes e a sede valem mais em casa."], [ico("dupla"), "Leve os craques do rival", "Venceu? Escolha um jogador do elenco adversário. Tomou a sede? O rival é eliminado e você leva 3."], [ico("alvo"), "Objetivo secreto", "Conquistar o Nordeste, eliminar um rival, dominar o Sudeste e o Sul... ou o modo domínio do mapa."]].map(f => `<div class="ft"><i>${f[0]}</i><b>${f[1]}</b><span>${f[2]}</span></div>`).join("")}</div>
-  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">${ico("casa")} Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome e clique em <b>Entrar</b>.</div>` : ""}
+  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">${ico("casa")} Você foi convidado para a sala <b>${codeTxt(UI.invite)}</b>. Coloque seu nome e clique em <b>Entrar</b>.</div>` : ""}
   <div class="card col play" id="jogar" style="margin-top:22px">
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link. Cada um escolhe o seu clube.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
     <div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
-    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
-    ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${esc(r.code)}</button>`).join("")}</div>` : ""}`
+    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="${UI.streamer ? "password" : "text"}" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
+    ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
     <div class="err">${esc(UI.err)}</div></div>`;
 }
@@ -277,7 +283,7 @@ function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, my = me(), taken = {}; S.players.forEach(p => taken[p.club] = p.pid);
   const sedes = previewSedes();
   const byUF = {}; CLUBES.forEach((c, i) => (byUF[c.uf] = byUF[c.uf] || []).push(i));
-  return `<section class="banner"><div><span class="kick">Sala de espera</span><h2>Sala ${esc(S.code)}</h2><p>Manda o link pros amigos: quem abrir entra direto na sala.</p></div><div class="row bx"><button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/8 clubes</span></div></section>${dicaBox()}
+  return `<section class="banner"><div><span class="kick">Sala de espera</span><h2>Sala ${codeTxt(S.code)}</h2><p>Manda o link pros amigos: quem abrir entra direto na sala.</p></div><div class="row bx"><button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/8 clubes</span></div></section>${dicaBox()}
   <div class="side"><div class="col">
     ${my ? `<div class="card col"><h3>Escolha o seu clube</h3><span class="small muted">O clube vem com o elenco de verdade. A sede fica no estado dele. Se dois amigos escolherem clubes do mesmo estado, um sorteio no começo decide quem fica com a sede de verdade: o outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.</span>
       <div class="clubs">${Object.keys(byUF).sort((a, b) => byUF[b].length - byUF[a].length).map(u => `<div class="ufg"><b>${esc(ufN(u))}</b><div>${byUF[u].map(i => { const c = CLUBES[i], by = taken[i], mine = by === MYPID; const ovr = c.sq.map(x => x[2]).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11; return `<button class="clb ${mine ? "on" : ""}" data-a="club" data-v="${i}" ${by && !mine ? "disabled" : ""}>${crest(c, "md")}<span>${esc(c.n)}</span>${st.bal ? "" : `<small class="ovb">${Math.round(ovr)}</small>`}${by && !mine ? `<em>${esc(pl(by).name)}</em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</div></div>` : ""}
@@ -286,7 +292,7 @@ function lobbyView() {
       ${st.win === "dom" ? `<label class="f">Domínio necessário${seg("dom", st.dom, [[50, "50%"], [60, "60%"], [75, "75%"]], dis)}</label>` : ""}
       <label class="f">Limite de rodadas${seg("rounds", st.rounds, [[8, "8"], [12, "12"], [16, "16"], [0, "Sem limite"]], dis)}</label>
       <label class="f">Tempo por jogada${seg("tTurn", st.tTurn, [[30, "30s"], [45, "45s"], [60, "60s"]], dis)}</label>
-      <label class="f">Elencos${seg("bal", st.bal, [[1, "⚖️ Equilibrados"], [0, "Reais (grandes mais fortes)"]], dis)}</label></div>
+      <label class="f">Elencos${seg("bal", st.bal, [[1, "Equilibrados"], [0, "Reais (grandes mais fortes)"], [2, "Sorteados entre todos os clubes"]], dis)}<small class="muted">${st.bal === 2 ? "Cada clube mantém as posições do elenco, mas os jogadores são sorteados entre todos os clubes do jogo. Bom para quem quer jogar com um time pequeno." : ""}</small>}</label></div>
       <span class="small muted">Equilibrados: a força dos clubes é aproximada, mas cada um mantém os seus craques.</span></div></div>
   <div class="col"><div class="card col"><div class="row"><h3>Clubes na guerra</h3><span class="pill">${S.players.length}/8</span></div>
     <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${crest(cl(p), "sm")}${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span><span class="small muted">${esc(cl(p).n)} · sede ${sedes[p.pid] || "?"}</span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}">✕</button>` : ""}</div>`).join("")}</div>
@@ -307,7 +313,7 @@ function gameView() {
   const host = isHost() ? `<div class="row"><button class="btn sm ghost" data-a="endgame">${UI.endAsk ? "Encerrar mesmo?" : "Encerrar partida"}</button></div>` : "";
   const mySq = m && !m.out ? `<button class="btn" data-a="squad" data-k="${MYPID}">📋 Ver meu elenco (${m.sq.length})</button>` : "";
   if (mob) {
-    const tabs = `<div class="tabs3">${[["mapa", "🗺️ Mapa"], ["clubes", "🛡️ Clubes"], ["chat", "💬 Resenha"]].map(([k, n]) => `<button class="${UI.tab === k ? "on" : ""}" data-a="tab" data-k="${k}">${n}</button>`).join("")}</div>`;
+    const tabs = `<nav class="bnav">${[["mapa", "Mapa", "mapa"], ["clubes", "Clubes", "escudo"], ["chat", "Resenha", "balao"]].map(([k, n, i]) => `<button class="${UI.tab === k ? "on" : ""}" data-a="tab" data-k="${k}">${ico(i)}<span>${n}</span></button>`).join("")}</nav>`;
     const myTurnNoSel = G.step === "turn" && G.turn === MYPID && !UI.sel;
     return tabs + (UI.tab === "mapa" ? (myTurnNoSel ? map + panel : panel + map) + obj + mySq : UI.tab === "clubes" ? obj + mySq + clubs + log : chatBox() + host);
   }
@@ -410,7 +416,7 @@ function rulesModal() {
     <h4>Como vencer</h4><p>Objetivo secreto (cada um recebe uma missão: conquistar regiões, dominar X estados ou eliminar um rival) ou domínio do mapa (50, 60 ou 75%). Se acabar o limite de rodadas, vence quem tiver mais estados.</p>
     <h4>Estados especiais</h4><p>🌱 Celeiros revelam jovens da base de vez em quando. Os estados ricos (SP, RJ, MG...) rendem mais dinheiro.</p></div></div>`;
 }
-function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><button class="btn sm ghost mx" data-a="qrclose">${ic("x")}</button><h3>Aponte a câmera</h3><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${esc(S.code)}</b></div></div>`; }
+function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><button class="btn sm ghost mx" data-a="qrclose">${ic("x")}</button><h3>Aponte a câmera</h3><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${codeTxt(S.code)}</b></div></div>`; }
 function drawQR() {
   const go = () => { const el = $("#qrc"); if (!el || !window.qrcode) return; const q = qrcode(0, "M"); q.addData(roomLink(S.code)); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
   if (window.qrcode) return go();
@@ -457,9 +463,10 @@ document.addEventListener("click", e => {
     case "rules": UI.rules = true; return r(); case "rulesclose": UI.rules = false; return r();
     case "qr": UI.qr = true; return r(); case "qrclose": UI.qr = false; return r();
     case "squad": UI.sqOf = k; return r(); case "sqclose": UI.sqOf = null; return r();
+    case "streamer": UI.streamer = !UI.streamer; store("gc_streamer", UI.streamer ? "1" : null); toast(UI.streamer ? "Modo streamer ligado: o código da sala fica escondido." : "Modo streamer desligado."); render(); break;
     case "mute": UI.mute = !UI.mute; store("gc_mute", UI.mute ? "1" : null); return r();
     case "copy": return copyLink();
-    case "tab": UI.tab = k; return r();
+    case "tab": UI.tab = k; window.scrollTo({ top: 0 }); return r();
     case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
     case "av": store("gc_av", k); if (S && me()) act({ t: "avatar", av: k }); return r();
     case "create": case "join": case "rejoin": {
