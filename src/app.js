@@ -472,7 +472,7 @@ function tvLance(e) {
 }
 function liveMatch() {
   if (!S || !S.g || S.g.step !== "match") return;
-  const el = document.getElementById("matchbox"); if (!el) return;
+  const el = document.getElementById("matchbox"); if (!el || (HOLD.down && Date.now() - HOLD.at < 1500)) return;
   const det = el.querySelector("details"), open = det && det.open;
   el.innerHTML = matchHTML(); if (open) el.querySelector("details").open = true;
   const mn = minuteNow(S.g.match);
