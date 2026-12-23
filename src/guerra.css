@@ -205,6 +205,50 @@ i.av svg.kit,.av svg.kit{width:1.25em;height:1.25em}
 .clb span.crw,.clb .crw span{flex:none;min-width:0}
 .clb span.crw{width:36px;height:36px;overflow:visible}
 .crw img{max-width:100%;max-height:100%}
+.allyrow{gap:6px;flex-wrap:wrap;margin-top:4px}.pill.ally{background:rgba(46,196,182,.14);border-color:rgba(46,196,182,.5);color:#9ff3ea}
+.offerc{border:2px solid #2ec4b6!important;background:linear-gradient(135deg,rgba(46,196,182,.16),transparent 70%),var(--surface)!important;gap:10px}.offerc .row{gap:10px;align-items:center}.offerc b{display:block}
+.crw img.nobg{filter:url(#nowhite) drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.crw img.nobg-sb{background:radial-gradient(16% 16% at 37.7% 39%,#fff 96%,transparent 100%)}
+/* ===== mapa com contorno real ===== */
+.gmap .stbk{fill:none;stroke:#07101b;stroke-width:6.5;stroke-linejoin:round;opacity:.9}
+.gmap .stb{fill:none;stroke:var(--r);stroke-width:4.2;stroke-linejoin:round}
+.gmap .stb.mine{stroke:#fff;stroke-width:5}
+.gmap .stb.obj{stroke:#ffd23f;stroke-dasharray:10 6}
+.gmap .stb.can{animation:stbcan 1.1s ease-in-out infinite alternate}
+.gmap .stb.sel{stroke:#fff;stroke-width:7;opacity:1}
+@keyframes stbcan{from{stroke-width:4}to{stroke-width:7;stroke:color-mix(in srgb,var(--r) 55%,#fff)}}
+.gmap .rose circle{fill:none;stroke:rgba(140,190,255,.25);stroke-width:1.5}.gmap .rose path{fill:rgba(140,190,255,.35)}.gmap .rose .r2{fill:rgba(140,190,255,.18)}.gmap .rose text{font:900 12px var(--body);fill:rgba(140,190,255,.6);text-anchor:middle}
+.gmap .pin.sm .pinb{stroke-width:2.4}
+.gmap .stshadow path{fill:#000;opacity:.55}
+.gmap .stbase path{fill:#0a1a12;stroke:#0a1a12;stroke-width:2;stroke-linejoin:round}
+.gmap .st{fill:color-mix(in srgb,var(--c) 88%,#0c1420);stroke:#081019;stroke-width:1.6;stroke-linejoin:round;transition:fill .45s,filter .2s;cursor:default}
+.gmap .st:not(.own){fill:#3a4a63}
+
+.gmap .st.can{cursor:pointer;fill:color-mix(in srgb,var(--c) 70%,#fff);animation:stcan 1.3s ease-in-out infinite alternate}
+.gmap .st.can:hover{filter:brightness(1.18)}
+@keyframes stcan{from{fill-opacity:.85}to{fill-opacity:1;filter:brightness(1.18)}}
+.gmap .st.sel{stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 8px #ff4a3d)}
+.gmap .st.fight{animation:stfight .55s ease-in-out infinite alternate}
+@keyframes stfight{to{filter:brightness(1.45) drop-shadow(0 0 10px #ff4a3d)}}
+
+.gmap .stshine path{fill:url(#stg)}
+.gmap .lead{fill:none;stroke:color-mix(in srgb,var(--c) 70%,#fff);stroke-width:1.6;stroke-dasharray:3 4;opacity:.85}
+.gmap .leaddot{fill:color-mix(in srgb,var(--c) 70%,#fff)}
+.gmap .pin{cursor:default}.gmap .pin.can{cursor:pointer}
+.gmap .pinb{fill:#0e1219;stroke:var(--c);stroke-width:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.gmap .pin.can .pinb{stroke:#fff;stroke-dasharray:5 3;animation:ringa 1s linear infinite}
+.gmap .pin.sel .pinb{stroke:#ff4a3d;stroke-width:4}
+.gmap .pin0{font:900 10px var(--body);fill:#9aa6bb;text-anchor:middle}
+.gmap .pinu{fill:var(--c);stroke:#0e1219;stroke-width:2}
+.gmap .pint{font:900 10px var(--body);fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:2.5px;letter-spacing:.04em}
+.gmap .sedeb{fill:#ffd23f;stroke:#0e1219;stroke-width:2}.gmap .bigb{fill:#e8e2d0;stroke:#0e1219;stroke-width:1.6}.gmap .seedb{fill:#7ee08a;stroke:#0e1219;stroke-width:1.6}
+.gmap .regl{font:400 18px var(--display);letter-spacing:.1em;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:4px}
+.gmap .regl .regb{font:800 10.5px var(--body);fill:#e9e4d6;letter-spacing:.06em}
+.gmap .cmp{font:900 14px var(--body);fill:rgba(255,255,255,.4);text-anchor:end}
+.hmap .gmap .st{animation:stin .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stin{from{opacity:0}}
+.spinwait{display:grid;justify-items:center;gap:12px;padding:8px 0}.wheelg{position:relative;width:130px;height:130px;border-radius:50%;background:#0e1219;border:4px solid #fff;overflow:hidden;animation:wspin 6s linear infinite;box-shadow:0 10px 26px rgba(0,0,0,.5)}.wheelg i{position:absolute;left:50%;top:50%;width:70px;height:70px;transform-origin:0 0;transform:rotate(var(--r)) skewY(-30deg);background:var(--c);opacity:.9}.wheelg b{position:absolute;inset:38px;border-radius:50%;background:#fff;color:#0e1219;display:grid;place-items:center;font:400 30px var(--display);animation:wspin 6s linear infinite reverse}@keyframes wspin{to{transform:rotate(360deg)}}
+.mleg .cred{margin-left:auto;opacity:.45;font-size:10px}
 /* ==================== VISUAL "DIA DE JOGO" ====================
    Camada de design comum a todos os jogos. Cada jogo só define as cores
    (--acc, --acc2) e o texto da faixa que corre no topo (--tick).          */
@@ -423,5 +467,115 @@ svg.ico{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none;color:var(--acc
  header.top .btn.sm{padding-left:9px;padding-right:9px}
  header.top{gap:5px}
 }
+/* ==================== MODO CLARO (html.light) ==================== */
+html.light{--bg:#f2eee6;--bg2:#e9e3d6;--surface:#ffffff;--surface2:#f5f1e9;--line:rgba(24,22,30,.14);--line2:rgba(24,22,30,.2);--ink:#17181d;--muted:#5b5f6b;
+  --paper:#f2eee6;--panel:#ffffff;--panel2:#f4efe6;--edge:rgba(20,20,30,.13);--hard:#1a1a1f;--shadow:0 10px 26px rgba(40,30,10,.12);color-scheme:light}
+html.light,html.light body{background:var(--paper)!important;color:var(--ink)}
+html.light body{background:
+  radial-gradient(1100px 520px at 0% -10%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 65%),
+  radial-gradient(900px 520px at 100% 0%,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 60%),
+  var(--paper)!important}
+html.light body::before{opacity:.05;mix-blend-mode:multiply}
+html.light body::after{opacity:.25}
+html.light .top,html.light header.top{background:rgba(255,253,248,.92)!important;box-shadow:0 1px 0 var(--edge),0 6px 20px rgba(40,30,10,.06)}
+html.light .card,html.light .banner,html.light .mbox,html.light .sheetbox,html.light .sheetbox2,html.light .modal>div,html.light [class*="feat"]>*,html.light .wins>*,html.light .st2,html.light .poster,html.light .edsec{background:var(--panel)!important;color:var(--ink);border-color:var(--edge)!important;box-shadow:0 2px 0 rgba(0,0,0,.04),0 12px 28px -14px rgba(40,30,10,.25)!important}
+html.light .btn{background:#fff!important;color:var(--ink)!important;border-color:rgba(20,20,30,.22)!important}
+html.light .btn:hover:not(:disabled){background:#fbf8f1!important}
+html.light .btn.gold{background:var(--acc)!important;color:var(--on-acc)!important;border-color:var(--hard)!important}
+html.light .btn.ghost{background:transparent!important}
+html.light input,html.light select,html.light textarea{background:#fff!important;color:var(--ink)!important;border-color:rgba(20,20,30,.2)!important}
+html.light [class^="hero"] p,html.light [class*=" hero"] p{color:#3a3d47!important}
+html.light [class^="hero"] h1,html.light [class*=" hero"] h1{text-shadow:3px 3px 0 rgba(0,0,0,.12)}
+html.light [class^="hero"] h1 b,html.light [class^="hero"] h1 em,html.light [class*=" hero"] h1 b,html.light [class*=" hero"] h1 em{-webkit-text-fill-color:color-mix(in srgb,var(--acc) 78%,#000)!important;color:color-mix(in srgb,var(--acc) 78%,#000)!important}
+html.light .hstats{background:#fff}
+html.light .hstats span,html.light .hstats small{color:var(--muted)!important}
+html.light .hstats b,html.light .hstats .num{color:color-mix(in srgb,var(--acc) 75%,#000)!important}
+html.light .muted,html.light .small.muted{color:var(--muted)!important}
+html.light .chip,html.light .pill{background:#fff;color:var(--ink);border-color:var(--edge)}
+html.light .bnav{background:rgba(255,253,248,.95)!important;border-top-color:var(--edge)!important}
+html.light .bnav button.on svg{color:color-mix(in srgb,var(--acc) 80%,#000)}
+html.light .msgs,html.light .chat .msgs{background:var(--surface2)!important}
+html.light .flash{background:color-mix(in srgb,var(--acc) 10%,#fff)!important;color:var(--ink)}
+html.light .dica{background:color-mix(in srgb,var(--acc) 9%,#fff)}
+html.light .dica>b{color:color-mix(in srgb,var(--acc) 70%,#000)}
+html.light .sec h2,html.light h2,html.light h3{color:var(--ink)}
+html.light .sec h2::before{color:color-mix(in srgb,var(--acc) 75%,#000)!important}
+html.light .toast{background:#17181d!important;color:#fff!important}
+html.light .qrcode{color:color-mix(in srgb,var(--acc2) 60%,#000)}
+/* tabuleiros, mapas e cartas continuam no visual próprio (eles já são "objetos" coloridos) */
+html.light .hboard,html.light .mapbox,html.light .stage3d{--ink:#f4f1ea}
+/* botão de tema */
+.thm svg{width:18px;height:18px}
+@media (max-width:440px){header.top:has(.chip) .thm{display:none}}
+html.thm-anim,html.thm-anim *{transition:background-color .35s,color .35s,border-color .35s!important}
+html.light .brand{color:var(--ink)!important}
+html.light .brand b,html.light .brand em{color:color-mix(in srgb,var(--acc) 72%,#000)!important}
+html.light .hero,html.light[data-theme=claro] .hero2{background:radial-gradient(700px 360px at 85% 10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),radial-gradient(600px 300px at 10% 0,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 70%),linear-gradient(160deg,#fffdf8,#f3eee4)!important;border-color:var(--edge)!important;box-shadow:0 18px 44px -20px rgba(40,30,10,.3)!important}
+html.light .hero::after{opacity:.35}
+html.light .hero-stats div{background:#fff!important;border-color:var(--edge)!important}
+html.light .hero-stats span{color:var(--muted)!important}
+html.light .hero-stats b{color:color-mix(in srgb,var(--acc) 70%,#000)!important}
+html.light .hero h1,html.light .hero2 h1{color:var(--ink)!important}
+html.light .hero p,html.light .hero2 p{color:#3a3d47!important}
+html.light .bname{background:none!important;-webkit-text-fill-color:currentColor;color:var(--ink)!important}
+/* peças de jogo (cartas, placares, cards de jogador, tabuleiros) continuam escuras no modo claro: são objetos, não página */
+html.light :is(.pcard,.ccard,.stage3d,.hstop,.gcard,.sb,.pa-c,.tc4,.mp-art,.chalk,.tside,.p-art,.sboard,.champ2,.poster,.kits button,.dk7a,.live,.mymini,.reveal4,.mesa,.myhand){--ink:#f4f1ea;--muted:#a7abb6;--line:rgba(255,255,255,.12);color:#f4f1ea}
+html.light :is(.pcard,.ccard,.gcard,.tc4) .pill,html.light :is(.pcard,.ccard,.gcard) .chip{background:rgba(255,255,255,.08);color:#f4f1ea;border-color:rgba(255,255,255,.18)}
+html.light table th{color:var(--muted)}
+html.light .dica{background:color-mix(in srgb,var(--acc) 10%,#fff)!important}
+/* textos que eram brancos fixos: no claro usam a tinta da página (dentro das peças escuras a tinta continua clara) */
+html.light #app :is(.log div,.ft span,.chip b,.camrow .btn,.tagw,.ahead span,.ahead b,.qo,label.f,.f,.seg button,.kitl,.kitsel,.kitsel b,.spinres span,.incs span,.mleg .hl,.tvbar span,.p-txt b,.p-txt span,.vsmid b,.tside .btn,.card p,.card p b,.card b,.card span:not([class]),.who .tagw,.row>b){color:var(--ink)!important}
+html.light #app :is(.spinres .num,.pv .num,.mine .num,.sr .tot,.sr .plus,.chip .num,.num.big){color:color-mix(in srgb,var(--acc) 70%,#000)!important}
+html.light #app svg text{fill:revert-layer}
+html.light #app details span em{color:color-mix(in srgb,var(--acc) 70%,#000)!important}
+html.light #app .legend span{color:var(--ink)!important}
+html.light :is(.board,.prow,.bars,.clock){--ink:#f4f1ea;--muted:#a7abb6;color:#f4f1ea}
+html.light #app .pmoney{color:color-mix(in srgb,var(--acc) 70%,#000)!important}
+/* transição de tela */
+#app.scr-in main>*,#app.scr-in>section,#app.scr-in .wrap>*{animation:scrIn .5s cubic-bezier(.2,.8,.2,1) both}
+#app.scr-in main>*:nth-child(2),#app.scr-in .wrap>*:nth-child(2){animation-delay:.05s}
+#app.scr-in main>*:nth-child(3),#app.scr-in .wrap>*:nth-child(3){animation-delay:.1s}
+#app.scr-in main>*:nth-child(n+4),#app.scr-in .wrap>*:nth-child(n+4){animation-delay:.14s}
+@keyframes scrIn{from{opacity:0;transform:translateY(14px) scale(.995)}}
+.modal>*,.sheetbox,.sheetbox2,.qrmodal .mbox{animation:popIn .28s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){#app.scr-in *{animation:none!important}}
+
+/* cartas com textura de papel e brilho */
+.oc::after,.ncard::before,.tcard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 47%,rgba(255,255,255,.06) 53%,transparent 62%) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:260% 100%,150px 150px;background-position:130% 0,0 0;mix-blend-mode:overlay;opacity:.75;transition:background-position .9s cubic-bezier(.2,.8,.2,1)}
+.oc:hover::after,.ncard:hover::before,.tcard:hover::before{background-position:-40% 0,0 0}
+.tc4,.oc,.pcard,.ncard,.tcard,.gcard,.ccard{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.28),0 10px 22px -10px rgba(0,0,0,.55)}
+.tc4:hover,.gcard:hover{transform:translateY(-2px) rotate(-.4deg)}
+.tc4,.gcard{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+/* logo completo na capa */
+.hlogo{display:block;margin:0 0 6px;line-height:0}
+.hlogo svg.marca{width:min(420px,100%);height:auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35));animation:logoIn .8s cubic-bezier(.2,.9,.3,1.25) both}
+h1.hlogo{font-size:0!important;text-shadow:none!important}
+h1.hlogo svg.marca{width:min(520px,100%)}
+.kart.hlogo svg.marca{width:100%;max-width:440px;margin:0 auto;display:block}
+@keyframes logoIn{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+@media (max-width:640px){.hlogo svg.marca{width:min(320px,100%)}}
+.brand svg{border-radius:22%}
 
 :root{--acc:#ff4a3d;--acc2:#ffd23f;--tick:"GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ GUERRA DE CLUBES ★ CONQUISTE O BRASIL ★ 27 ESTADOS ★ OBJETIVO SECRETO ★ SÓ UM SOBRA ★ ";--wm:"GUERRA"}
+
+.evcard{display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(247,201,72,.16),rgba(247,201,72,.04));border:1px solid rgba(247,201,72,.35);margin-bottom:8px;animation:evIn .5s cubic-bezier(.2,.9,.3,1.2) both}.evcard b{font-size:14px}.evcard.ev-crise{background:linear-gradient(90deg,rgba(255,77,97,.18),rgba(255,77,97,.04));border-color:rgba(255,77,97,.4)}
+@keyframes evIn{from{transform:scale(.9);opacity:0}}
+/* ==== TEMA DO JOGO ==== */
+/* Guerra de Clubes: mapa de comando, estêncil, dossiê e carimbo */
+:root{--display:"Black Ops One","Anton",sans-serif;--num:"Black Ops One","Big Shoulders Display",sans-serif;--paper:#161b12;--panel:#20271a;--panel2:#2a3222;--ink:#e6e2c8;--muted:#a9a68c;--edge:rgba(230,226,200,.16);--acc:#d9a441;--acc2:#9fd36a;--on-acc:#1a1f14;--hard:#0a0d07}
+html.light{--paper:#e6dcc0;--panel:#f2ead3;--panel2:#e9dfc3;--ink:#2a2e1c;--muted:#5d5f45;--edge:rgba(42,46,28,.25);--acc:#8a6a1c;--acc2:#4e7a2a;--on-acc:#fff8e6;--hard:#2a2e1c}
+body{background:repeating-radial-gradient(circle at 72% 38%,transparent 0 26px,rgba(190,200,140,.05) 27px 28px),linear-gradient(rgba(190,200,140,.04) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(190,200,140,.04) 1px,transparent 1px) 0 0/44px 44px,var(--paper)!important}
+html.light body{background:repeating-radial-gradient(circle at 72% 38%,transparent 0 26px,rgba(60,70,30,.07) 27px 28px),linear-gradient(rgba(60,70,30,.06) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(60,70,30,.06) 1px,transparent 1px) 0 0/44px 44px,#e6dcc0!important}
+h1,h2,h3{letter-spacing:.03em!important}
+.top,header.top{background:rgba(14,18,10,.94)!important}
+html.light .top,html.light header.top{background:rgba(230,220,192,.95)!important}
+.card{border-radius:6px!important;border:1px solid var(--edge)!important;background:linear-gradient(180deg,rgba(230,226,200,.03),transparent 40%),var(--panel)!important;box-shadow:0 14px 34px rgba(0,0,0,.4)!important;position:relative}
+.card::before{content:"";position:absolute;top:-8px;left:22px;width:64px;height:16px;background:rgba(217,190,120,.55);transform:rotate(-3deg);pointer-events:none;z-index:2}
+.btn.gold{clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);border-radius:2px!important;font-family:var(--num)!important;letter-spacing:.08em}
+.kick,.eyebrow{font-family:"Special Elite",monospace!important;font-weight:400!important;letter-spacing:.12em!important;background:var(--acc)!important;color:var(--on-acc)!important}
+.pill,.chip{border-radius:3px!important;font-family:"Special Elite",monospace}
+.champ2 h1::after{content:"MISSÃO CUMPRIDA";display:block;width:max-content;margin:10px auto 0;font:400 18px "Black Ops One";color:#c8423a;border:3px solid #c8423a;padding:2px 12px;transform:rotate(-6deg);letter-spacing:.06em}
+/* ==== /TEMA ==== */

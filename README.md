@@ -8,7 +8,7 @@ O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenc
 - Na sala, cada jogador escolhe um dos 40 clubes das Séries A e B. A **sede** fica no estado do clube.
 - Se dois amigos escolherem clubes do mesmo estado, um sorteio decide quem fica com a sede de verdade. O outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.
 - Os outros estados são divididos entre todos, como no War. Sem clubes controlados pelo computador.
-- Toda rodada: cada clube recebe a renda dos seus estados (regiões completas dão bônus) e uma **roleta** sorteia a ordem.
+- Toda rodada: cada clube recebe a renda dos seus estados e a **ordem de ataque é sorteada**. Todos os clubes jogam em toda rodada.
 - Na sua vez: contrate no **seu mercado** e **ataque um estado de um rival que faça fronteira com algum estado seu**. Só um ataque por rodada. Se preferir, treine: o elenco descansa.
 
 ## Mercado
@@ -28,12 +28,22 @@ Cada clube tem o seu mercado, renovado toda rodada: 3 agentes livres (jogadores 
 
 ## Como vencer
 - **Objetivo secreto** (padrão): conquistar o Nordeste e mais 3, conquistar o Sudeste e o Sul, conquistar o Norte e o Centro-Oeste, dominar X estados, conquistar os 5 gigantes (RJ, SP, MG, RS, BA) ou eliminar um rival específico. Os estados do seu objetivo ficam marcados no mapa.
-- **Domínio do mapa**: 50, 60 ou 75% dos estados.
-- **Último de pé**: eliminou todos os outros.
-- Se acabar o limite de rodadas, vence quem tiver mais estados.
+- **Dominação total**: ficar com os 27 estados.
+- Nos dois modos, quem eliminar todos os rivais também vence.
+- Não existe limite de rodadas: a guerra só acaba quando alguém vence.
+
+## Alianças e mata-mata
+- Dá para propor aliança a um rival por 2 rodadas. Aliados não se atacam; quem trai entra em campo com desvantagem.
+- Com o mata-mata ligado, quando sobram 2 clubes eles decidem tudo num jogo em campo neutro (pênaltis se empatar). Quem vencer fica com o mapa inteiro.
+
+## Eventos aleatórios
+Com a opção ligada, algumas rodadas começam com um evento: **Copa do Brasil** (dois clubes sorteados jogam em campo neutro valendo R$ 60 mi), **janela de transferências** (mercado maior e 25% mais barato), **crise no clube** que lidera (elenco cansado e multa) ou **patrocínio master** para quem tem menos estados.
 
 ## Estados especiais
 🏟️ Estádios gigantes (mando maior) · 🌱 Celeiros (revelam jovens da base de vez em quando) · estados ricos rendem mais (SP, RJ, MG...).
 
+## O mapa
+O contorno de cada estado é o real, e cada região tem a sua cor na borda. O escudo de quem domina aparece dentro do estado. Desenho dos estados: [svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (CC BY 4.0).
+
 ## Opções da sala
-Como vencer, domínio necessário, limite de rodadas (8, 12, 16 ou sem limite), tempo por jogada e elencos equilibrados ou reais.
+Como vencer (objetivo secreto ou dominação total), tempo por jogada, elencos (equilibrados, reais ou sorteados), alianças, mata-mata final e eventos aleatórios.
