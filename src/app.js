@@ -1138,3 +1138,41 @@ function shTrophy(c, x, y, s) {
   c.restore();
 }
 /* ==== /SHOW ==== */
+
+/* ==== TUTO START ==== */
+const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "[data-a=\"rules\"]", "small": ".icb", "steps": [{"i": "🗺️", "t": "O War do futebol", "d": "Cada amigo comanda um clube de verdade, e o mapa do Brasil é o campo de batalha. De 2 a 8 clubes."}, {"i": "🛡️", "t": "Escolha o seu clube", "d": "Na sala, escolha um dos 40 clubes das Séries A e B. A sua <b>sede</b> fica no estado do clube."}, {"i": "💰", "t": "Renda e mercado", "d": "Toda rodada cada clube recebe a renda dos seus estados. Use para contratar no seu mercado, que tem até uma estrela internacional ⭐."}, {"i": "⚔️", "t": "Ataque um vizinho", "d": "Na sua vez, ataque um estado de rival que faça fronteira com o seu. A batalha é uma <b>partida simulada</b> entre os titulares."}, {"i": "👑", "t": "Domine o Brasil", "d": "Conquiste estados e tome as sedes dos rivais. Quem dominar o mapa vence."}]};
+/* ==== TUTORIAL RÁPIDO (aparece na primeira visita; botão "Tutorial" para ver de novo) ==== */
+(function () {
+  const C = TUTO_CFG; let i = 0, el = null;
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const e2 = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function draw() {
+    const st = C.steps[i], last = i === C.steps.length - 1;
+    el.innerHTML = `<div class="tuto-card" role="dialog" aria-label="Tutorial">
+      <button class="tuto-x" data-tu="close" aria-label="Fechar">✕</button>
+      <div class="tuto-top"><span class="tuto-kick">${e2(C.name)} · tutorial rápido</span><span class="tuto-n">${i + 1}/${C.steps.length}</span></div>
+      <div class="tuto-ic"><span>${st.i}</span></div>
+      <h3 class="tuto-h">${e2(st.t)}</h3>
+      <p class="tuto-p">${st.d}</p>
+      <div class="tuto-dots">${C.steps.map((_, k) => `<i class="${k === i ? "on" : k < i ? "done" : ""}" data-tu="go" data-k="${k}"></i>`).join("")}</div>
+      <div class="tuto-bt">${i ? `<button class="tuto-b ghost" data-tu="prev">Voltar</button>` : `<button class="tuto-b ghost" data-tu="close">Pular</button>`}<button class="tuto-b main" data-tu="${last ? "close" : "next"}">${last ? "Bora jogar!" : "Próximo"}</button></div>
+    </div>`;
+    el.querySelector(".tuto-card").classList.add("in");
+  }
+  function open() { i = 0; if (!el) { el = document.createElement("div"); el.className = "tuto-bg"; document.body.appendChild(el); } el.style.display = "grid"; draw(); }
+  function close() { if (el) el.style.display = "none"; LS.set(C.key, "1"); }
+  window.openTuto = open;
+  document.addEventListener("click", ev => {
+    const t = ev.target.closest && ev.target.closest("[data-tu]");
+    if (t) { ev.preventDefault(); ev.stopPropagation(); const a = t.dataset.tu;
+      if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
+    if (el && el.style.display !== "none" && ev.target === el) close();
+  }, true);
+  document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
+  // botão "Tutorial" ao lado do botão de regras
+  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
+  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
+  const home = () => { try { return typeof S === "undefined" || !S || S.phase === "lobby"; } catch (e) { return true; } };
+  window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
+})();
+/* ==== TUTO END ==== */
