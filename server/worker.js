@@ -48,6 +48,7 @@ const ORDER_MS = 4800, MATCH_MS = 17000, SQ_MIN = 14, SQ_MAX = 30;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 const POSW = { ATA: 5, SA: 4.5, PE: 4, PD: 4, MEI: 2.6, MC: 2, VOL: 1, LE: .7, LD: .7, ZAG: .6, GOL: 0 };
 const DEFP = ["ZAG", "LD", "LE"];
+const SEDE_HP = 2; // vitórias necessárias na sede para eliminar um clube
 
 function tlSnap(S, box, f) { box.tl = box.tl || []; const v = {}; S.players.forEach(p => { v[p.pid] = Math.round(f(p)); }); box.tl.push(v); if (box.tl.length > 90) box.tl = box.tl.filter((_, i) => i % 2 === 0 || i === box.tl.length - 1); } // linha do tempo para o gráfico do fim
 function rnd(n) { return Math.floor(Math.random() * n); }
@@ -129,7 +130,7 @@ function start(S, t) {
   // sedes
   // quem divide estado com outro jogador: um sorteio decide quem fica com a sede de verdade
   shuffle(S.players.slice()).forEach(p => {
-    const C = clubOf(p); p.out = false; p.outBy = null; p.money = 60; p.wins = 0; p.losses = 0; p.draws = 0; p.picks = 0; p.trai = 0;
+    const C = clubOf(p); p.out = false; p.outBy = null; p.hp = SEDE_HP; p.hpHit = 0; p.money = 60; p.wins = 0; p.losses = 0; p.draws = 0; p.picks = 0; p.trai = 0;
     p.sede = bfsFree(C.uf, taken); taken.add(p.sede); own[p.sede] = p.pid; p.home = C.uf;
     if (p.sede !== C.uf) { p.money += 25; p.exile = 1; }
     if (st.bal === 2) { // elenco sorteado: mesmas posições do clube, jogadores tirados de todos os clubes
@@ -230,7 +231,7 @@ function scorer(xi) { const w = xi.map(x => POSW[x.pos] != null ? POSW[x.pos] : 
 function simulate(A, D, uf, opt) {
   opt = opt || {};
   const xa = lineup(A.sq), xd = lineup(D.sq), big = !opt.neutral && UFS[UFI[uf]][6], sede = !opt.neutral && D.sede === uf;
-  const home = opt.neutral ? 0 : 0.5 + (big ? 1 : 0) + (sede ? 1.5 : 0) + (opt.betray ? 2 : 0);
+  const home = opt.neutral ? 0 : 0.3 + (big ? 1 : 0) + (sede ? 2 : 0) + (opt.betray ? 2 : 0);
   const back = !opt.neutral && A.home === uf && A.sede !== uf ? 1.5 : 0; // voltar para casa: a torcida empurra
   const sa = strength(xa) + back, sd = strength(xd) + home;
   const lam = [1.3 * Math.exp((sa - sd) / 8), 1.3 * Math.exp((sd - sa) / 8)];
@@ -266,9 +267,10 @@ function attack(S, A, uf, t) {
   }
   // suspensos que ficaram de fora cumprem a suspensão
   const R = simulate(A, D, uf, { betray });
+  // cansaço: só quem ATACA cansa (viajou e jogou fora); quem defende joga em casa e não perde fôlego
   [A, D].forEach((T, k) => {
     const xi = new Set((k ? R.xd : R.xa).map(x => x.id));
-    T.sq.forEach(x => { if (xi.has(x.id)) x.fat = Math.min(3, (x.fat || 0) + 1); else if (x.sus) x.sus--; });
+    T.sq.forEach(x => { if (xi.has(x.id)) { if (!k) x.fat = Math.min(3, (x.fat || 0) + 1); } else if (x.sus) x.sus--; });
   });
   R.ev.forEach(e => { const T = e.s ? D : A, x = T.sq.find(y => y.id === e.id); if (!x) return; if (e.k === "red") x.sus = 1; if (e.k === "inj") { x.inj = 1 + rnd(2); e.r = x.inj; } });
   G.match = Object.assign(R, { a: A.pid, d: D.pid, uf, t, betray, res: R.ga > R.gd ? "a" : R.ga < R.gd ? "d" : "x" });
@@ -290,6 +292,11 @@ function afterMatch(S, t) {
   const W = M.res === "a" ? A : D, L = W === A ? D : A; W.wins++; L.losses++;
   let n = 1;
   if (W === A) {
+    if (D.sede === M.uf && (D.hp || 0) > 1) { // a sede resiste: cai a muralha, o estado continua do dono
+      D.hp--; D.hpHit = G.round; fx(S, { k: "wall", pid: A.pid, from: D.pid, uf: M.uf, hp: D.hp }, t);
+      addLog(S, `${clubOf(A).n} derrubou a muralha da sede do ${clubOf(D).n}! Mais uma vitória ali elimina o rival.`, t);
+      G.pickS = { by: W.pid, from: L.pid, n, done: [] }; G.step = "pick"; G.dl = t + Math.max(20, S.settings.tTurn) * 1000; return;
+    }
     G.own[M.uf] = A.pid; fx(S, { k: "conq", pid: A.pid, from: D.pid, uf: M.uf }, t);
     if (D.sede === M.uf) { // eliminado
       D.out = true; D.outBy = A.pid; owned(S, D.pid).forEach(u => G.own[u] = A.pid); n = 3;

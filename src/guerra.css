@@ -635,3 +635,56 @@ html.light #app .board .tagw,html.light #app .prow .pinfo{--ink:#2a241d}
 @media (max-width:760px){body:has(#vezbar) main{padding-bottom:90px!important}}
 
 /* ==== /KIT3 ==== */
+
+/* ===== mapa mais claro: contorno neutro, dono pela cor, alvo piscando, sede com coroa e muralha ===== */
+.gmap .stb{stroke:rgba(5,10,20,.55);stroke-width:2.2}
+.gmap .stb.mine{stroke:#fff;stroke-width:4.5}
+.gmap .stb.can{stroke:#ffd23f;stroke-width:5;stroke-dasharray:none;animation:stbcan .9s ease-in-out infinite alternate}
+.gmap .st{fill:color-mix(in srgb,var(--c) 82%,#0c1420)}
+.gmap .st.dim{opacity:.42;filter:saturate(.6)}
+.gmap .pin .pinb{fill:#0b1220;stroke:var(--c);stroke-width:3.4}
+.gmap .pin.sm .pinb{stroke-width:3}
+.gmap .pin .sedering{fill:none;stroke:#ffd23f;stroke-width:3;stroke-dasharray:4 3}
+.gmap .pin .crown{fill:#ffd23f;stroke:#1a1405;stroke-width:1.4;stroke-linejoin:round}
+.gmap .pin .hpip{fill:#2a3242;stroke:#0b1220;stroke-width:1.4}.gmap .pin .hpip.on{fill:#ff4a3d}
+.gmap .pin.tiny .tinyb{fill:var(--c);stroke:#0b1220;stroke-width:1.6}
+.gmap .pin.tiny .tinyt{font:900 8.5px var(--body);fill:#0b1220;text-anchor:middle}
+.gmap .pin.tiny.can .tinyb{stroke:#ffd23f;stroke-width:2.4}
+@keyframes stbcan{from{stroke-opacity:.45}to{stroke-opacity:1}}
+
+.mleg .lgp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);font-size:12px;font-weight:800}
+.mleg .lgp i{width:10px;height:10px;border-radius:3px;background:var(--c)}.mleg .lgp.me{box-shadow:0 0 0 2px #fff inset}
+.mleg.sub{margin-top:6px;opacity:.85}
+/* MODEFIX START · textos legíveis nos dois modos */
+/* cronômetro da fase: no modo claro ele fica sobre fundo claro, então usa a cor do texto */
+html.light .clock:not(.dmtime .clock):not(.board .clock){--ink:inherit!important;--muted:inherit!important;color:var(--ink)!important}
+html.light .clock.hot{color:var(--red,#d62839)!important}
+/* etiqueta com nome do jogador: fundo claro no modo claro, então texto escuro (mesmo sobre o tabuleiro escuro) */
+html.light .tagw:not(#z):not(#y),html.light .tagw:not(#z):not(#y) *{color:#22201c!important}
+html.light .tagw:not(#z):not(#y){background:rgba(255,255,255,.82)!important}
+/* faixa de notícia sobre o mapa (escuro) */
+html.light .evb{color:#f4f1ea!important}
+/* MODEFIX END */
+/* SHOWTH START · viradas de tela no estilo deste jogo (cores fixas: valem no modo claro e no escuro) */
+body .vin .vstripe{background:repeating-linear-gradient(-45deg,#f2c94c 0 26px,#1b1e14 26px 52px)!important;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+body .vin .vtxt{background:#1b1e14;padding:10px 26px;}
+body .vin .vtxt b{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;text-transform:uppercase!important;color:#efe7cf!important;text-shadow:0 5px 0 rgba(0,0,0,.55)!important}
+body .vin .vtxt small{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;color:#f2c94c!important;letter-spacing:.12em}
+body .cdown{background:repeating-linear-gradient(0deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),radial-gradient(60% 60% at 50% 45%,#2b3121,#171a11)!important}
+body .cdown b{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;color:#efe7cf!important;text-shadow:0 5px 0 rgba(0,0,0,.55)!important}
+body .cdown b.go{color:#f2c94c!important}
+body .suspense .sp-dots i{background:#f2c94c!important;box-shadow:none!important}
+body .vinheta{background:repeating-linear-gradient(0deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),radial-gradient(60% 60% at 50% 45%,#2b3121,#171a11)!important}
+body .vinheta::before{background:repeating-conic-gradient(from 0deg,rgba(242,201,76,.04) 0 8deg,transparent 8deg 20deg)!important}
+body .vinheta .vin-k{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;background:#b3261e!important;color:#fff!important;border-radius:0;box-shadow:none;border:2px solid #fff;font-family:'Special Elite',monospace;letter-spacing:.12em}
+body .vinheta .vin-n{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;text-transform:uppercase!important;color:#f2c94c!important;text-shadow:0 5px 0 #000!important}
+body .vinheta .vin-r{color:#c8c2ad!important}
+body .vinheta .vin-tap{color:#c8c2ad!important}
+body .tvr{background:repeating-linear-gradient(0deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(233,226,207,.04) 0 1px,transparent 1px 44px),radial-gradient(60% 60% at 50% 45%,#2b3121,#171a11)!important;color:#efe7cf!important}
+body .tvr .tv-kick{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;background:#b3261e!important;color:#fff!important;border-radius:0;box-shadow:none;border:2px solid #fff;font-family:'Special Elite',monospace;letter-spacing:.12em}
+body .tvr .tv-title,body .tvr.show .tv-title{font-family:'Black Ops One',sans-serif!important;font-weight:400!important;text-transform:uppercase!important;color:#f2c94c!important;text-shadow:0 5px 0 #000!important}
+body .tvr .tv-count span{font-family:'Black Ops One',sans-serif!important;color:#efe7cf!important;text-shadow:0 5px 0 rgba(0,0,0,.55)!important}
+body .tvr .tv-sub,body .tvr.show .tv-sub{color:#c8c2ad!important}
+body .tvr .tv-x,body .tvr.show .tv-x{color:#c8c2ad!important}
+body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#f2c94c!important;box-shadow:none!important}
+/* SHOWTH END */
