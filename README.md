@@ -1,6 +1,6 @@
 # Guerra de Clubes ⚔️🇧🇷
 
-O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenco de verdade, e o mapa do Brasil é o campo de batalha. Online, cada um no próprio celular. De 2 a 8 clubes por sala.
+O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenco de verdade, e o mapa do Brasil é o campo de batalha. Online, cada um no próprio celular. De 2 a 16 clubes por sala.
 
 🌐 **Jogar:** https://guerra-de-clubes.vercel.app
 

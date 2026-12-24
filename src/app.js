@@ -365,7 +365,7 @@ function onSrv(m) {
   if (m.t === "S") {
     const prev = S; S = m.S; if (S.now) NET.off = S.now - Date.now();
     NET.queue = NET.queue.filter(it => it.s > (S.seq || 0));
-    if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 8) { NET.joined = true; act({ t: "join", name: UI.name }); }
+    if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 16) { NET.joined = true; act({ t: "join", name: UI.name }); }
     if (me() && store("gc_av") && (me().av || "") !== store("gc_av")) act({ t: "avatar", av: store("gc_av") });
     if (prev && prev.phase !== S.phase) window.scrollTo(0, 0);
     if (!prev) UI.fxSeen = Math.max(0, ...(S.fxl || []).map(f => f.id));
@@ -471,7 +471,7 @@ function homeView() {
   const fake = {}; const cols = ["#ff4d61", "#3fa9f5", "#f7c948", "#19c37d", "#a98bff"]; UFS.forEach((u, i) => fake[u[0]] = "x" + (i * 7 % 5));
   const save = S; S = { players: [0, 1, 2, 3, 4].map(i => ({ pid: "x" + i, color: cols[i], club: [0, 1, 5, 8, 12][i], sede: ["RJ", "SP", "MG", "RS", "BA"][i] })) };
   const map = mapSVG(fake); S = save;
-  return `<section class="hero6"><div class="hcol"><div class="hlogo">${MARCA}</div><span class="kick">De 2 a 8 clubes · online</span>
+  return `<section class="hero6"><div class="hcol"><div class="hlogo">${MARCA}</div><span class="kick">De 2 a 16 clubes · online</span>
     <h1>O Brasil é<br><em>o campo de batalha.</em></h1>
     <p>É o War, só que cada um comanda um clube com o elenco de verdade. Na sua vez você ataca um estado vizinho e quem decide é uma <b>partida simulada</b>, não o dado. Ganhou, leva o território e ainda tira um jogador do rival.</p>
     <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules">Como funciona</button></div></div>
@@ -506,7 +506,7 @@ function lobbyView() {
       <label class="f">Eventos aleatórios${seg("ev", st.ev == null ? 1 : st.ev, [[1, "Sim"], [0, "Não"]], dis)}<small class="muted">Algumas rodadas começam com um evento: Copa do Brasil valendo dinheiro, janela de transferências, crise no clube que lidera ou patrocínio para quem tem menos estados.</small></label>
       <label class="f">Mata-mata final${seg("fin", st.fin == null ? 1 : st.fin, [[1, "Sim"], [0, "Não"]], dis)}<small class="muted">Quando sobrarem dois clubes, uma final em campo neutro decide a guerra (com pênaltis se empatar).</small></label></div>
       <span class="small muted">Equilibrados: a força dos clubes é aproximada, mas cada um mantém os seus craques.</span></div></div>
-  <div class="col"><div class="card col"><div class="row"><h3>Clubes na guerra</h3><span class="pill">${S.players.length}/8</span></div>
+  <div class="col"><div class="card col"><div class="row"><h3>Clubes na guerra</h3><span class="pill">${S.players.length}/16</span></div>
     <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${crest(cl(p), "sm")}${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span><span class="small muted">${esc(cl(p).n)} · sede ${sedes[p.pid] || "?"}</span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}">✕</button>` : ""}</div>`).join("")}</div>
     ${my ? `<div class="row"><input type="text" id="rn" maxlength="16" value="${esc(my.name)}" style="flex:1" autocomplete="off"><button class="btn sm" data-a="rename">Trocar nome</button></div>` : ""}
     ${h ? `<button class="btn gold big" data-a="start" ${S.players.length >= 2 ? "" : "disabled"}>${S.players.length >= 2 ? "Começar a guerra" : "Precisa de pelo menos 2 clubes"}</button>` : `<div class="flash small">Esperando o anfitrião começar.</div>`}</div>
@@ -1150,7 +1150,7 @@ function shTrophy(c, x, y, s) {
 /* ==== /SHOW ==== */
 
 /* ==== TUTO START ==== */
-const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "[data-a=\"rules\"]", "small": ".icb", "steps": [{"i": "🗺️", "t": "O War do futebol", "d": "Cada amigo comanda um clube de verdade, e o mapa do Brasil é o campo de batalha. De 2 a 8 clubes."}, {"i": "🛡️", "t": "Escolha o seu clube", "d": "Na sala, escolha um dos 40 clubes das Séries A e B. A sua <b>sede</b> fica no estado do clube."}, {"i": "💰", "t": "Renda e mercado", "d": "Toda rodada cada clube recebe a renda dos seus estados. Use para contratar no seu mercado, que tem até uma estrela internacional ⭐."}, {"i": "⚔️", "t": "Ataque um vizinho", "d": "Na sua vez, ataque um estado de rival que faça fronteira com o seu. A batalha é uma <b>partida simulada</b> entre os titulares."}, {"i": "👑", "t": "Domine o Brasil", "d": "Conquiste estados e tome as sedes dos rivais. Quem dominar o mapa vence."}]};
+const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "[data-a=\"rules\"]", "small": ".icb", "steps": [{"i": "🗺️", "t": "O War do futebol", "d": "Cada amigo comanda um clube de verdade, e o mapa do Brasil é o campo de batalha. De 2 a 16 clubes."}, {"i": "🛡️", "t": "Escolha o seu clube", "d": "Na sala, escolha um dos 40 clubes das Séries A e B. A sua <b>sede</b> fica no estado do clube."}, {"i": "💰", "t": "Renda e mercado", "d": "Toda rodada cada clube recebe a renda dos seus estados. Use para contratar no seu mercado, que tem até uma estrela internacional ⭐."}, {"i": "⚔️", "t": "Ataque um vizinho", "d": "Na sua vez, ataque um estado de rival que faça fronteira com o seu. A batalha é uma <b>partida simulada</b> entre os titulares."}, {"i": "👑", "t": "Domine o Brasil", "d": "Conquiste estados e tome as sedes dos rivais. Quem dominar o mapa vence."}]};
 /* ==== TUTORIAL RÁPIDO (aparece na primeira visita; botão "Tutorial" para ver de novo) ==== */
 (function () {
   const C = TUTO_CFG; let i = 0, el = null;

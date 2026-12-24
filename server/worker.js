@@ -42,8 +42,8 @@ if (false) module.exports = { CLUBES, UFS, ADJ, REGIONS, BIG5, OBJS };
 
 /* ===== Guerra de Clubes: regras (roda no servidor) ===== */
 const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1 };
-const MAX_PLAYERS = 8;
-const COLORS = ["#f7c948", "#3fa9f5", "#ff4d61", "#19c37d", "#a98bff", "#ff8a3d", "#2fe0c0", "#ff9ecb"];
+const MAX_PLAYERS = 16;
+const COLORS = ["#f7c948", "#3fa9f5", "#ff4d61", "#19c37d", "#a98bff", "#ff8a3d", "#2fe0c0", "#ff9ecb", "#ffffff", "#8d99ae", "#1e6bd6", "#9be15d", "#e056fd", "#ffd6a5", "#b5651d", "#00bbf9"];
 const ORDER_MS = 4800, MATCH_MS = 17000, SQ_MIN = 14, SQ_MAX = 30;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 const POSW = { ATA: 5, SA: 4.5, PE: 4, PD: 4, MEI: 2.6, MC: 2, VOL: 1, LE: .7, LD: .7, ZAG: .6, GOL: 0 };
