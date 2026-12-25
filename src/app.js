@@ -715,9 +715,10 @@ function tone(f, d, type, vol, when) { try { if (UI.mute) return; const A = UI.a
 const SFX = { goal: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.25, "square", 0.07, i * 0.07)), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, "triangle", 0.12, i * 0.09)), bad: () => { tone(220, 0.3, "sawtooth", 0.08); tone(150, 0.4, "sawtooth", 0.08, 0.12); }, whistle: () => { tone(2200, 0.2, "sine", 0.1); tone(2400, 0.35, "sine", 0.1, 0.22); }, turn: () => { tone(660, 0.12, "sine", 0.09); tone(990, 0.2, "sine", 0.09, 0.1); }, tick: () => tone(1200, 0.03, "square", 0.04), coin: () => { tone(988, 0.08, "square", 0.06); tone(1319, 0.2, "square", 0.06, 0.07); } };
 function confetti(n) { const box = document.createElement("div"); box.className = "confetti"; const cols = ["#f7c948", "#19c37d", "#3fa9f5", "#ff4d61", "#ffffff"]; box.innerHTML = Array.from({ length: n || 90 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--x:${(Math.random() - .5) * 200}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join(""); document.body.appendChild(box); setTimeout(() => box.remove(), 4000); }
 function banner(html, cls) { const el = document.createElement("div"); el.className = "evb " + (cls || ""); el.innerHTML = html; document.body.appendChild(el); setTimeout(() => el.remove(), 2800); }
+function momElim(f) { const V = cl(pl(f.from)); momento({ k: "queda", kick: "Perdeu a sede", t: esc(V.n), s: `Eliminado por ${esc(cl(pl(f.pid)).n)}, que ficou com todos os seus estados`, selo: "Eliminado", a: crest(V, "md") }); }
 function effects(prev) {
   if (!S || !prev) return;
-  if (S.phase === "final" && prev.phase !== "final") { setTimeout(() => { SFX.win(); confetti(150); }, 300); return; }
+  if (S.phase === "final" && prev.phase !== "final") { (S.fxl || []).filter(f => f.id > UI.fxSeen).forEach(f => { UI.fxSeen = Math.max(UI.fxSeen, f.id); if (f.k === "elim") momElim(f); }); momTitulo({ kick: "Venceu a Guerra de Clubes" }); return; }
   const G = S.g, PG = prev.g; if (!G || !PG) return;
   if (G.step === "order" && PG.step !== "order") { G.order.forEach((_, i) => setTimeout(SFX.tick, 600 + i * 550)); }
   if (G.step === "match" && PG.step !== "match") lastMin = G.match.half === 2 ? 45 : -1;
@@ -730,10 +731,10 @@ function effects(prev) {
     if (f.k === "hold") banner(`🤝 Empate: ${esc(C.n)} segura ${esc(ufN(f.uf))}`);
     if (f.k === "ally") banner(`🤝 Aliança: ${esc(C.n)} e ${esc(cl(pl(f.to)).n)}`, "gold");
     if (f.k === "allyask" && f.to === MYPID) { SFX.turn(); banner(`🤝 ${esc(C.n)} quer fechar aliança com você`, "gold"); }
-    if (f.k === "trai") { SFX.bad(); banner(`🐍 TRAIÇÃO! ${esc(C.n)} atacou o aliado ${esc(cl(pl(f.from)).n)}`, "bad"); }
+    if (f.k === "trai") momento({ k: "traicao", kick: "A aliança acabou", t: "Traição!", s: `${esc(C.n)} atacou o aliado ${esc(cl(pl(f.from)).n)}`, a: crest(C, "md"), b: crest(cl(pl(f.from)), "md"), c: p.color });
     if (f.k === "ev") { SFX.whistle(); banner(evTxt(f), "gold"); }
-    if (f.k === "final") { SFX.whistle(); banner(`🏆 MATA-MATA FINAL: ${esc(C.n)} x ${esc(cl(pl(f.from)).n)}`, "gold"); }
-    if (f.k === "elim") { SFX.win(); confetti(120); banner(`💥 ${esc(cl(pl(f.from)).n)} foi eliminado por ${esc(C.n)}!`, "bad"); }
+    if (f.k === "final") momento({ k: "duelo", kick: "Mata-mata em campo neutro", t: "A grande final", s: `${esc(C.n)} × ${esc(cl(pl(f.from)).n)}. Quem vencer fica com o Brasil inteiro`, a: crest(C, "md"), b: crest(cl(pl(f.from)), "md"), c: p.color, c2: pl(f.from).color });
+    if (f.k === "elim") momElim(f);
     if (f.k === "pick") banner(`✍️ ${esc(f.n)} (${f.ovr}) agora joga no ${esc(C.n)}`);
     if (f.k === "buy") { SFX.coin(); banner(`🛒 ${esc(C.n)} contratou ${esc(f.n)} (${f.ovr})`, "pay"); }
     if (f.k === "youth") banner(`🌱 ${esc(C.n)} revelou ${esc(f.n)} (${f.ovr}) na base de ${esc(f.uf)}`, "pay");
@@ -844,34 +845,13 @@ if (typeof SFX !== "undefined") {
   SFX.turn = () => { SOM.trill(2650, 0.16, 0.06); if (old.turn) setTimeout(old.turn, 120); };
   if (old.win) SFX.win = () => { SOM.noise(3.2, 650, 0.2, 0, 0.5); SOM.trill(2650, 0.25, 0.08, 0.1); SOM.trill(2650, 0.25, 0.08, 0.45); SOM.trill(2650, 0.8, 0.08, 0.8); old.win(); };
 }
-/* ---------- vibração no celular (segue o botão de som) e vinheta de campeão ---------- */
+/* ---------- vibração no celular (segue o botão de som) ---------- */
 function buzz(p) { try { if (!UI.mute && navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
 (function () {
   if (typeof SFX === "undefined") return;
   const W = { turn: [70, 50, 70], round: [60], win: [120, 60, 120, 60, 240], goal: [90, 40, 90], bad: [180], take: [60, 30, 60] };
   Object.keys(W).forEach(k => { const f = SFX[k]; if (typeof f === "function") SFX[k] = function () { buzz(W[k]); return f.apply(this, arguments); }; });
 })();
-const VIN = { seen: null };
-function vinCamp() {
-  if (typeof S === "undefined" || !S || S.phase !== "final" || !S.win) return;
-  const w = S.win, key = (S.code || "") + ":" + (w.t || w.reason || "");
-  if (VIN.seen === key) return; VIN.seen = key;
-  if (w.t && Date.now() - w.t > 20000) return; // quem chegou depois não vê a vinheta
-  const p = w.pid && S.players ? S.players.find(x => x.pid === w.pid) : null;
-  const team = w.team != null && typeof TEAM !== "undefined" ? TEAM[w.team] : null;
-  const mine = (p && p.pid === MYPID) || (team && S.players && S.players.some(x => x.pid === MYPID && x.team === w.team));
-  const name = p ? p.name : team ? "Time " + team.n : "Fim de jogo";
-  const cols = ["var(--acc)", "var(--acc2)", "#ffffff", "var(--acc)"];
-  let conf = ""; for (let i = 0; i < 70; i++) conf += `<i style="left:${Math.random() * 100}%;background:${cols[i % 4]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.6).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;width:${6 + Math.round(Math.random() * 6)}px"></i>`;
-  const el = document.createElement("div"); el.className = "vinheta";
-  el.innerHTML = `<div class="vin-conf">${conf}</div><div class="vin-in"><span class="vin-k">${mine ? "Você é o campeão!" : "Fim de jogo"}</span><div class="vin-kit">${p && typeof AV === "function" ? AV(p) : "🏆"}</div><b class="vin-n">${esc(name)}</b><span class="vin-r">${esc(w.reason || "")}</span><span class="vin-tap">toque para ver o resultado</span></div>`;
-  document.body.appendChild(el);
-  buzz([120, 60, 120, 60, 300]);
-  const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 500); };
-  el.onclick = close; setTimeout(close, 4200);
-}
-setInterval(vinCamp, 400);
-
 /* tarja de TV: "sua vez", "começou" */
 function tarja(txt, sub) {
   const el = document.createElement("div"); el.className = "tarja";
@@ -1022,15 +1002,6 @@ function trofeu3d(o) {
     ${front ? `<div class="tf-med">${o.img ? `<img src="${o.img}" alt="">` : o.html || ""}</div>` : ""}</div>`;
   return `<div class="tf" style="--c:${o.c || "var(--acc)"}"><div class="tf-glow"></div><div class="tf-rot">${sl}${face(true)}${face(false)}</div><div class="tf-sh"></div></div>`;
 }
-// coloca o troféu na vinheta de campeão (os jogos que têm a vinheta)
-(function () {
-  try {
-    if (typeof vinCamp !== "function") return;
-    const mo = new MutationObserver(() => { const k = document.querySelector(".vinheta .vin-kit:not(.tfok)"); if (!k) return; k.classList.add("tfok"); let o = {}; try { o = typeof trofeuDe === "function" ? trofeuDe() || {} : { html: k.innerHTML }; } catch (e) { o = { html: k.innerHTML }; } if (!o.img && !o.html) o.html = k.innerHTML; k.innerHTML = trofeu3d(o); });
-    mo.observe(document.body, { childList: true });
-  } catch (e) { }
-})();
-
 /* ---- sala de espera viva: quem chega entra com animação; contagem regressiva quando a partida começa ---- */
 SHOW.seenP = new Set(); SHOW.ph = null;
 (function () {

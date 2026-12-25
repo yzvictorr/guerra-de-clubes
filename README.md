@@ -58,4 +58,6 @@ Como vencer (objetivo secreto ou dominação total), começo do mapa (só a sede
 Os 40 clubes das Séries A e B vêm do mesmo banco do Prancheta FC. Os 14 times dos estados sem clube nessas séries (São Raimundo-RR, Trem, Amazonas, Sampaio Corrêa, ABC, Galvez, Porto Velho, Altos, Botafogo-PB, Tocantinópolis, Confiança, Brasiliense, Operário-MS e Rio Branco-ES) usam os elencos de 2026 do Transfermarkt. Nome, posição e idade são reais; a nota é estimada por minutos jogados, gols e idade. Esses 14 times defendem o estado deles quando ninguém os escolhe, e também podem ser o seu clube: com elencos equilibrados, ganham um reforço na força.
 
 ## Fim da partida
+Os momentos grandes param a tela por alguns segundos: **eliminação** (o escudo racha ao meio), **traição de aliança** (um escudo derruba o outro), **grande final** e **título**. Um toque pula a cena.
+
 No fim da partida, o botão **Mandar o resultado no WhatsApp** gera uma imagem com o mapa final e a classificação. Na primeira partida, dicas curtas aparecem na hora certa (dá para desligar).
