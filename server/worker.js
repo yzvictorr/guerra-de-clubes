@@ -69,6 +69,7 @@ const OBJS2 = [
 if (false) module.exports = { TODOS, LOCAIS, OBJS2, CLUBES, UFS, ADJ, REGIONS, BIG5, OBJS };
 
 /* ===== Guerra de Clubes: regras (roda no servidor) ===== */
+const PISO = 74; // elencos equilibrados: força média mínima dos 11 melhores (medido: um clube pequeno vence perto de 25% numa sala de 4)
 const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1, emb: 1, mapa: "sede" }; // mapa: "sede" (cada um só com a sede, o resto se conquista) ou "div" (dividido, como no War)
 const MAX_PLAYERS = 16;
 const COLORS = ["#f7c948", "#3fa9f5", "#ff4d61", "#19c37d", "#a98bff", "#ff8a3d", "#2fe0c0", "#ff9ecb", "#ffffff", "#8d99ae", "#1e6bd6", "#9be15d", "#e056fd", "#ffd6a5", "#b5651d", "#00bbf9"];
@@ -193,7 +194,8 @@ function start(S, t) {
       const draw = pos => { for (const L of [RPOOL[pos] || [], RPOOL._all]) while (L.length) { const y = L.pop(); if (!RPOOL._used.has(y.k)) { RPOOL._used.add(y.k); return y; } } return null; };
       p.sq = C.sq.map(x => { const y = draw(x[1]); return y ? mk(y[0], y[1], y[2], y[3], y[4]) : mk(x[0], x[1], x[2], x[3], C.s); });
     } else p.sq = C.sq.map(x => mk(x[0], x[1], x[2], x[3], C.s));
-    if (st.bal === 1) { const d = (74.5 - top11avg(p.sq)) * 0.7; p.sq.forEach(x => x.ovr = Math.max(48, Math.min(94, Math.round(x.ovr + d)))); }
+    if (st.bal === 1) { const m = top11avg(p.sq), d = Math.max((74.5 - m) * 0.7, PISO - m); // PISO: clube pequeno também briga
+      p.sq.forEach(x => x.ovr = Math.max(48, Math.min(94, Math.round(x.ovr + d)))); }
     fillSquad(S, p);
   });
   // agentes livres: jogadores dos clubes que ninguém escolheu
@@ -445,7 +447,7 @@ function applyAction(S, a, pid, t) {
     if (a.t === "leave") { S.players = S.players.filter(x => x.pid !== pid); return true; }
     if (a.t === "rename") { const n = cleanTxt(a.name, 16); if (!n) return false; p.name = n; return true; }
     if (a.t === "kick") { if (!host || a.pid === pid) return false; S.players = S.players.filter(x => x.pid !== a.pid); return true; }
-    if (a.t === "club") { const i = +a.v; if (!(i >= 0 && i < CLUBES.length) || S.players.some(x => x.pid !== pid && x.club === i)) return false; p.club = i; return true; }
+    if (a.t === "club") { const i = +a.v; if (!(i >= 0 && i < TODOS.length) || S.players.some(x => x.pid !== pid && x.club === i)) return false; p.club = i; return true; }
     if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], tTurn: [30, 45, 60], bal: [0, 1, 2], ally: [0, 1], fin: [0, 1], ev: [0, 1], emb: [0, 1], mapa: ["sede", "div"] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
     if (a.t === "start") { if (!host || S.players.length < 2) return false; S.log = []; S.win = null; S.phase = "game"; S.startT = t; start(S, t); return true; }
     return false;

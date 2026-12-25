@@ -55,6 +55,7 @@ main.enter{animation:enterv .45s cubic-bezier(.2,.8,.2,1) both}
 .hmap .uf{transform-box:fill-box;transform-origin:center}
 /* sala */
 .clubs{display:grid;gap:10px;max-height:520px;overflow:auto;padding-right:4px}
+.cabs small{opacity:.7;margin-left:4px}.clubs.outros{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.clubs.outros .ufg>div{grid-template-columns:1fr}
 .ufg>b{display:block;font:800 12px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:5px}
 .ufg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
 .clb{position:relative;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--bg2);border-radius:12px;padding:7px 9px;font-weight:700;font-size:13px;text-align:left;color:var(--ink)}
@@ -188,6 +189,7 @@ i.av svg.kit,.av svg.kit{width:1.25em;height:1.25em}
 .mk.star{background:linear-gradient(90deg,rgba(247,201,72,.16),transparent);border-radius:10px}
 .mk.star .ov{background:#f7c948;color:#0b1426}
 .clb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.clubs.outros .clb>span:not(.crw){white-space:normal;line-height:1.15}
 .clb .ovb{flex:none;font:900 13px var(--display);color:#0b1426;background:#f7c948;border-radius:6px;padding:2px 6px}
 .clb em{bottom:auto;top:-8px;right:8px;background:var(--bg2);padding:0 4px;border-radius:4px}
 .sedenote{font-size:12px;color:#ffd27a}

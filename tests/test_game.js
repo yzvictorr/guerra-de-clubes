@@ -12,7 +12,9 @@ const stats = { games: 0, rounds: 0, reasons: {}, res: { a: 0, d: 0, x: 0 }, goa
 for (let g = +PART; g < 100; g += 4) {
   const S = E.newGame("TEST", "p0", "Ana"); const n = 2 + (g % 7);
   for (let i = 1; i < n; i++) E.applyAction(S, { t: "join", name: "J" + i }, "p" + i, 0);
-  S.players.forEach((p, i) => E.applyAction(S, { t: "club", v: (i * 5 + g) % 40 }, p.pid, 0));
+  S.players.forEach((p, i) => E.applyAction(S, { t: "club", v: (i * 5 + g) % TODOS.length }, p.pid, 0));
+  if (E.applyAction(S, { t: "club", v: TODOS.length }, "p0", 0)) throw "clube que não existe";
+  LOCAIS.forEach(c => { if (!CLUBES.every(x => x.uf !== c.uf)) throw "estado repetido " + c.uf; });
   E.applyAction(S, { t: "set", k: "win", v: (g >> 2) % 2 ? "obj" : "dom" }, "p0", 0);
   E.applyAction(S, { t: "set", k: "mapa", v: g % 3 === 2 ? "div" : "sede" }, "p0", 0); E.applyAction(S, { t: "set", k: "bal", v: (g >> 1) % 3 }, "p0", 0);
   if (E.applyAction(S, { t: "set", k: "dur", v: 8 }, "p0", 0)) throw "ainda aceita limite de rodadas";

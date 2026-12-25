@@ -5,7 +5,7 @@ O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenc
 🌐 **Jogar:** https://guerra-de-clubes.vercel.app
 
 ## Como funciona
-- Na sala, cada jogador escolhe um dos 40 clubes das Séries A e B. A **sede** fica no estado do clube.
+- Na sala, cada jogador escolhe um de **54 clubes**: os 40 das Séries A e B ou um dos 14 dos outros estados (Sampaio Corrêa, Brasiliense, Amazonas...). Todos os estados têm pelo menos um clube para escolher. A **sede** fica no estado do clube.
 - Se dois amigos escolherem clubes do mesmo estado, um sorteio decide quem fica com a sede de verdade. O outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.
 - Cada um começa **só com a sede**. Os outros estados são defendidos por um clube de lá, com o elenco de verdade, e se conquistam jogando. Acre e Roraima são mais fáceis; São Paulo e Rio são os mais difíceis e os que mais rendem.
 - **2 ataques por rodada** enquanto houver estado sem dono. Contra o time local, o computador escolhe o estilo e o jogo passa mais rápido.
@@ -55,4 +55,7 @@ O contorno de cada estado é o real, e cada região tem a sua cor na borda. O es
 Como vencer (objetivo secreto ou dominação total), começo do mapa (só a sede ou dividido), embalo, tempo por jogada, elencos (equilibrados, reais ou sorteados), alianças, mata-mata final e eventos aleatórios.
 
 ## Elencos
-Os 40 clubes das Séries A e B vêm do mesmo banco do Prancheta FC. Os 14 times dos estados sem clube nessas séries (São Raimundo-RR, Trem, Amazonas, Sampaio Corrêa, ABC, Galvez, Porto Velho, Altos, Botafogo-PB, Tocantinópolis, Confiança, Brasiliense, Operário-MS e Rio Branco-ES) usam os elencos de 2026 do Transfermarkt. Nome, posição e idade são reais; a nota é estimada por minutos jogados, gols e idade.
+Os 40 clubes das Séries A e B vêm do mesmo banco do Prancheta FC. Os 14 times dos estados sem clube nessas séries (São Raimundo-RR, Trem, Amazonas, Sampaio Corrêa, ABC, Galvez, Porto Velho, Altos, Botafogo-PB, Tocantinópolis, Confiança, Brasiliense, Operário-MS e Rio Branco-ES) usam os elencos de 2026 do Transfermarkt. Nome, posição e idade são reais; a nota é estimada por minutos jogados, gols e idade. Esses 14 times defendem o estado deles quando ninguém os escolhe, e também podem ser o seu clube: com elencos equilibrados, ganham um reforço na força.
+
+## Fim da partida
+No fim da partida, o botão **Mandar o resultado no WhatsApp** gera uma imagem com o mapa final e a classificação. Na primeira partida, dicas curtas aparecem na hora certa (dá para desligar).
