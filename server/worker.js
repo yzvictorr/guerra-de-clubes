@@ -41,10 +41,10 @@ const OBJS = [
 if (false) module.exports = { CLUBES, UFS, ADJ, REGIONS, BIG5, OBJS };
 
 /* ===== Guerra de Clubes: regras (roda no servidor) ===== */
-const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1 };
+const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1, dur: 12, emb: 1 };
 const MAX_PLAYERS = 16;
 const COLORS = ["#f7c948", "#3fa9f5", "#ff4d61", "#19c37d", "#a98bff", "#ff8a3d", "#2fe0c0", "#ff9ecb", "#ffffff", "#8d99ae", "#1e6bd6", "#9be15d", "#e056fd", "#ffd6a5", "#b5651d", "#00bbf9"];
-const ORDER_MS = 4800, MATCH_MS = 17000, SQ_MIN = 14, SQ_MAX = 30;
+const ORDER_MS = 4800, H1_MS = 9400, H2_MS = 9800, PLAN_MS = 15000, HALF_MS = 25000, MAX_SUB = 3, SQ_MIN = 14, SQ_MAX = 30;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 const POSW = { ATA: 5, SA: 4.5, PE: 4, PD: 4, MEI: 2.6, MC: 2, VOL: 1, LE: .7, LD: .7, ZAG: .6, GOL: 0 };
 const DEFP = ["ZAG", "LD", "LE"];
@@ -170,6 +170,7 @@ function refreshMarket(S) {
   });
 }
 function newRound(S, t) {
+  if (S.settings.dur && S.g.round >= S.settings.dur) return finish(S, rankAll(S)[0].pid, `Fim da guerra: mais estados no mapa depois de ${S.settings.dur} rodadas`, t);
   const G = S.g; tlSnap(S, G, p => p.out ? 0 : owned(S, p.pid).length); G.round++;
   G.allies = (G.allies || []).filter(x => x.until >= G.round && !P(S, x.a).out && !P(S, x.b).out); // alianças vencidas acabam
   const inc = [];
@@ -212,7 +213,7 @@ function nextTurn(S, t) {
     G.turnI++;
     if (G.turnI >= G.order.length) return newRound(S, t);
     const p = P(S, G.order[G.turnI]); if (!p || p.out) continue;
-    G.turn = p.pid; G.step = "turn"; G.match = null; G.pickS = null; G.dl = t + S.settings.tTurn * 1000; return;
+    G.turn = p.pid; G.step = "turn"; G.extra = 0; G.match = null; G.pickS = null; G.dl = t + S.settings.tTurn * 1000; return;
   }
 }
 
@@ -228,34 +229,64 @@ function lineup(sq) {
 }
 function strength(xi) { const s = xi.reduce((a, x) => a + eff(x), 0) + Math.max(0, 11 - xi.length) * 50; return s / 11; }
 function scorer(xi) { const w = xi.map(x => POSW[x.pos] != null ? POSW[x.pos] : 1); const tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < xi.length; i++) { r -= w[i]; if (r <= 0) return xi[i]; } return xi[xi.length - 1]; }
-function simulate(A, D, uf, opt) {
+/* estilos: cada um ganha de um e perde de outro (pedra, papel e tesoura) */
+const STYLES = ["press", "posse", "contra"], BEATS = { press: "posse", posse: "contra", contra: "press" }, STY_BONUS = 2.5;
+function simInit(A, D, uf, opt) {
   opt = opt || {};
-  const xa = lineup(A.sq), xd = lineup(D.sq), big = !opt.neutral && UFS[UFI[uf]][6], sede = !opt.neutral && D.sede === uf;
+  const big = !opt.neutral && UFS[UFI[uf]][6], sede = !opt.neutral && D.sede === uf, snap = x => ({ id: x.id, n: x.n, pos: x.pos, ovr: x.ovr, e: eff(x) });
   const home = opt.neutral ? 0 : 0.3 + (big ? 1 : 0) + (sede ? 2 : 0) + (opt.betray ? 2 : 0);
   const back = !opt.neutral && A.home === uf && A.sede !== uf ? 1.5 : 0; // voltar para casa: a torcida empurra
-  const sa = strength(xa) + back, sd = strength(xd) + home;
-  const lam = [1.3 * Math.exp((sa - sd) / 8), 1.3 * Math.exp((sd - sa) / 8)];
-  const ev = [], red = [null, null], xis = [xa, xd];
+  const M = { a: A.pid, d: D.pid, uf, half: 0, neutral: opt.neutral ? 1 : 0, betray: !!opt.betray, big, sede, home, back, ga: 0, gd: 0, ev: [], red: [null, null], sty: [null, null], hs: [], subs: [0, 0], used: [[], []], pens: null, res: null, xa: lineup(A.sq).map(snap), xd: lineup(D.sq).map(snap) };
+  force(M); return M;
+}
+function force(M) { // força de cada lado agora, sem o estilo
+  const s = xi => (xi.filter(x => !x.r).reduce((a, x) => a + x.e, 0) + Math.max(0, 11 - xi.length) * 50 + xi.filter(x => x.r).length * 55) / 11;
+  const sa = s(M.xa) + M.back, sd = s(M.xd) + M.home; M.sa = Math.round(sa * 10) / 10; M.sd = Math.round(sd * 10) / 10; return [sa, sd];
+}
+function playHalf(M, h) {
+  let [sa, sd] = force(M); const st = M.sty, edge = st[0] && st[1] ? (BEATS[st[0]] === st[1] ? 0 : BEATS[st[1]] === st[0] ? 1 : null) : null;
+  if (edge === 0) sa += STY_BONUS; if (edge === 1) sd += STY_BONUS;
+  M.hs.push({ s: st.slice(), edge }); M.half = h;
+  const lam = [1.3 * Math.exp((sa - sd) / 8), 1.3 * Math.exp((sd - sa) / 8)], xis = [M.xa, M.xd], from = h === 1 ? 1 : 46, to = h === 1 ? 45 : 90, ev = [], red = [null, null];
+  const on = k => xis[k].filter(x => !x.r), g = [M.ga, M.gd];
   [0, 1].forEach(k => {
-    if (Math.random() < 0.07) { const pl = pick(xis[k].slice(1)); red[k] = 10 + rnd(80); if (pl) ev.push({ m: red[k], k: "red", s: k, id: pl.id, n: pl.n }); }
-    const ny = rnd(3); for (let i = 0; i < ny; i++) { const pl = pick(xis[k]); if (pl) ev.push({ m: 5 + rnd(85), k: "yel", s: k, id: pl.id, n: pl.n }); }
-    if (Math.random() < 0.15) { const pl = pick(xis[k].slice(1)); if (pl) ev.push({ m: 5 + rnd(80), k: "inj", s: k, id: pl.id, n: pl.n }); }
+    if (Math.random() < 0.035) { const pl = pick(on(k).slice(1)); if (pl) { red[k] = from + 4 + rnd(38); ev.push({ m: red[k], k: "red", s: k, id: pl.id, n: pl.n }); } }
+    if (Math.random() < 0.5) { const pl = pick(on(k)); if (pl) ev.push({ m: from + 3 + rnd(41), k: "yel", s: k, id: pl.id, n: pl.n }); }
+    if (Math.random() < 0.09) { const pl = pick(on(k).slice(1)); if (pl) ev.push({ m: from + 3 + rnd(38), k: "inj", s: k, id: pl.id, n: pl.n }); }
   });
-  const g = [0, 0];
-  for (let m = 1; m <= 90; m++) [0, 1].forEach(k => {
+  const goal = (k, m, late) => { g[k]++; const s = scorer(on(k)); ev.push({ m, k: "goal", s: k, id: s.id, n: s.n, late }); };
+  for (let m = from; m <= to; m++) [0, 1].forEach(k => {
     let l = lam[k] / 90; if (red[k] != null && m > red[k]) l *= 0.65; if (red[1 - k] != null && m > red[1 - k]) l *= 1.25;
-    if (Math.random() < l) { g[k]++; const s = scorer(xis[k]); ev.push({ m, k: "goal", s: k, id: s.id, n: s.n, sc: g.slice() }); }
+    if (Math.random() < l) goal(k, m);
   });
-  if (Math.random() < 0.35) { const m = 91 + rnd(5); const k = sa > sd ? 0 : 1; if (Math.random() < 0.12) { g[k]++; const s = scorer(xis[k]); ev.push({ m, k: "goal", s: k, id: s.id, n: s.n, sc: g.slice(), late: 1 }); } }
+  if (h === 2 && Math.random() < 0.042) goal(sa > sd ? 0 : 1, 91 + rnd(5), 1);
   ev.sort((a, b) => a.m - b.m);
-  // placar acumulado consistente
-  const c = [0, 0]; ev.forEach(e => { if (e.k === "goal") { c[e.s]++; e.sc = c.slice(); } });
-  if (opt.neutral && g[0] === g[1]) { // final empatada: pênaltis
-    const pa = Math.min(0.88, Math.max(0.62, 0.75 + (sa - sd) / 60)), pd = Math.min(0.88, Math.max(0.62, 0.75 + (sd - sa) / 60)); let k1 = 0, k2 = 0, n = 0;
-    for (; n < 5 || k1 === k2; n++) { if (Math.random() < pa) k1++; if (Math.random() < pd) k2++; if (n > 20) { k1++; break; } }
-    var pens = [k1, k2];
+  const c = [M.ga, M.gd]; ev.forEach(x => { if (x.k === "goal") { c[x.s]++; x.sc = c.slice(); } });
+  M.ga = g[0]; M.gd = g[1]; M.ev = M.ev.concat(ev);
+  ev.forEach(x => { const y = xis[x.s].find(z => z.id === x.id); if (y && x.k === "red") y.r = 1; if (y && x.k === "inj") { y.i = 1; y.e -= 8; } }); // lesionado que fica em campo rende bem menos
+  if (h === 2) {
+    if (M.neutral && g[0] === g[1]) { // empate em campo neutro: pênaltis
+      const pa = Math.min(0.88, Math.max(0.62, 0.75 + (sa - sd) / 60)), pd = Math.min(0.88, Math.max(0.62, 0.75 + (sd - sa) / 60)); let k1 = 0, k2 = 0, n = 0;
+      for (; n < 5 || k1 === k2; n++) { if (Math.random() < pa) k1++; if (Math.random() < pd) k2++; if (n > 20) { k1++; break; } }
+      M.pens = [k1, k2];
+    }
+    M.res = g[0] > g[1] || (M.pens && M.pens[0] > M.pens[1]) ? "a" : g[0] < g[1] || M.pens ? "d" : "x";
   }
-  return { pens: typeof pens !== "undefined" ? pens : null, ga: g[0], gd: g[1], ev, xa: xa.map(x => ({ id: x.id, n: x.n, pos: x.pos, ovr: x.ovr, e: eff(x) })), xd: xd.map(x => ({ id: x.id, n: x.n, pos: x.pos, ovr: x.ovr, e: eff(x) })), sa: Math.round(sa * 10) / 10, sd: Math.round(sd * 10) / 10, home, big, sede };
+}
+function simulate(A, D, uf, opt) { const M = simInit(A, D, uf, opt); playHalf(M, 1); playHalf(M, 2); return M; } // jogo direto, sem decisões (Copa do Brasil)
+function openMatch(S, M, t) { const G = S.g; G.match = M; M.pl = {}; G.step = "plan"; G.skip = null; G.dl = t + PLAN_MS; }
+function runHalf(S, h, t) { // fecha as escolhas e a bola rola
+  const G = S.g, M = G.match;
+  [M.a, M.d].forEach((pid, k) => { M.sty[k] = M.pl[pid] || M.sty[k] || pick(STYLES); });
+  M.pl = {}; playHalf(M, h); G.skip = null; G.step = "match";
+  if (h === 1) { M.t = t; G.dl = t + H1_MS; } else { M.t2 = t; G.dl = t + H2_MS + (M.final ? 2500 : 0); }
+}
+function subst(S, M, k, out, inn) {
+  const T = P(S, k ? M.d : M.a), xi = k ? M.xd : M.xa; if (M.subs[k] >= MAX_SUB) return false;
+  const i = xi.findIndex(x => x.id === out), y = T.sq.find(x => x.id === inn); if (i < 0 || !y || xi[i].r || y.inj || y.sus || xi.some(x => x.id === inn) || M.used[k].includes(inn)) return false;
+  if ((xi[i].pos === "GOL") !== (y.pos === "GOL")) return false;
+  M.used[k].push(out); M.subs[k]++; M.ev.push({ m: 45, k: "sub", s: k, id: y.id, n: y.n, o: xi[i].n });
+  xi[i] = { id: y.id, n: y.n, pos: y.pos, ovr: y.ovr, e: eff(y) + 4, nw: 1 }; force(M); return true; // gás novo: quem entra rende +4
 }
 function allyOf(S, pid) { const x = (S.g.allies || []).find(y => y.a === pid || y.b === pid); return x ? (x.a === pid ? x.b : x.a) : null; }
 function attack(S, A, uf, t) {
@@ -265,27 +296,24 @@ function attack(S, A, uf, t) {
     G.allies = G.allies.filter(x => !(x.a === A.pid || x.b === A.pid)); A.trai = (A.trai || 0) + 1;
     fx(S, { k: "trai", pid: A.pid, from: D.pid }, t); addLog(S, `TRAIÇÃO! ${clubOf(A).n} rompeu a aliança e atacou ${clubOf(D).n}`, t);
   }
-  // suspensos que ficaram de fora cumprem a suspensão
-  const R = simulate(A, D, uf, { betray });
-  // cansaço: só quem ATACA cansa (viajou e jogou fora); quem defende joga em casa e não perde fôlego
-  [A, D].forEach((T, k) => {
-    const xi = new Set((k ? R.xd : R.xa).map(x => x.id));
-    T.sq.forEach(x => { if (xi.has(x.id)) { if (!k) x.fat = Math.min(3, (x.fat || 0) + 1); } else if (x.sus) x.sus--; });
+  G.atk[A.pid] = uf; openMatch(S, simInit(A, D, uf, { betray }), t);
+}
+function settle(S) { // depois do apito: cansaço, suspensões e lesões
+  const M = S.g.match;
+  [P(S, M.a), P(S, M.d)].forEach((T, k) => {
+    const xi = new Set((k ? M.xd : M.xa).map(x => x.id).concat(M.used[k]));
+    T.sq.forEach(x => { if (xi.has(x.id)) { if (!k && !M.final) x.fat = Math.min(3, (x.fat || 0) + 1); } else if (x.sus) x.sus--; }); // só quem ATACA cansa (viajou e jogou fora)
+    M.ev.forEach(e => { if (e.s !== k) return; const x = T.sq.find(y => y.id === e.id); if (!x) return; if (e.k === "red") x.sus = 1; if (e.k === "inj") x.inj = 1 + rnd(2); });
   });
-  R.ev.forEach(e => { const T = e.s ? D : A, x = T.sq.find(y => y.id === e.id); if (!x) return; if (e.k === "red") x.sus = 1; if (e.k === "inj") { x.inj = 1 + rnd(2); e.r = x.inj; } });
-  G.match = Object.assign(R, { a: A.pid, d: D.pid, uf, t, betray, res: R.ga > R.gd ? "a" : R.ga < R.gd ? "d" : "x" });
-  G.step = "match"; G.dl = t + MATCH_MS; G.atk[A.pid] = uf;
-  addLog(S, `${clubOf(A).n} ${R.ga} x ${R.gd} ${clubOf(D).n} em ${UFS[UFI[uf]][1]}`, t);
 }
 function startFinal(S, t) {
   const G = S.g, L = alive(S).sort((x, y) => owned(S, y.pid).length - owned(S, x.pid).length), A = L[0], D = L[1];
-  G.final = 1; const R = simulate(A, D, A.sede, { neutral: true });
-  const res = R.ga > R.gd ? "a" : R.ga < R.gd ? "d" : R.pens[0] > R.pens[1] ? "a" : "d";
-  G.match = Object.assign(R, { a: A.pid, d: D.pid, uf: A.sede, t, final: 1, res }); G.step = "match"; G.dl = t + MATCH_MS + 2500; G.turn = null;
+  G.final = 1; const M = simInit(A, D, A.sede, { neutral: true }); M.final = 1; G.turn = null; openMatch(S, M, t);
   fx(S, { k: "final", pid: A.pid, from: D.pid }, t); addLog(S, `MATA-MATA FINAL: ${clubOf(A).n} x ${clubOf(D).n}, campo neutro, quem vencer leva a guerra`, t);
 }
 function afterMatch(S, t) {
-  const G = S.g, M = G.match, A = P(S, M.a), D = P(S, M.d);
+  const G = S.g, M = G.match, A = P(S, M.a), D = P(S, M.d); settle(S);
+  if (!M.final) addLog(S, `${clubOf(A).n} ${M.ga} x ${M.gd} ${clubOf(D).n} em ${UFS[UFI[M.uf]][1]}`, t);
   if (M.final) { const W = M.res === "a" ? A : D, L = W === A ? D : A; W.wins++; L.losses++; G.hist.push({ r: G.round, a: M.a, d: M.d, uf: M.uf, ga: M.ga, gd: M.gd, final: 1 }); L.out = true; L.outBy = W.pid; owned(S, L.pid).forEach(u => G.own[u] = W.pid); return finish(S, W.pid, `Dominação total: venceu o mata-mata final: ${M.ga} x ${M.gd}${M.pens ? ` (${M.pens[0]} x ${M.pens[1]} nos pênaltis)` : ""} contra ${clubOf(L).n}`, t); }
   G.hist.push({ r: G.round, a: M.a, d: M.d, uf: M.uf, ga: M.ga, gd: M.gd });
   if (M.res === "x") { A.draws++; D.draws++; fx(S, { k: "hold", pid: D.pid, uf: M.uf }, t); return nextTurn(S, t); }
@@ -297,7 +325,7 @@ function afterMatch(S, t) {
       addLog(S, `${clubOf(A).n} derrubou a muralha da sede do ${clubOf(D).n}! Mais uma vitória ali elimina o rival.`, t);
       G.pickS = { by: W.pid, from: L.pid, n, done: [] }; G.step = "pick"; G.dl = t + Math.max(20, S.settings.tTurn) * 1000; return;
     }
-    G.own[M.uf] = A.pid; fx(S, { k: "conq", pid: A.pid, from: D.pid, uf: M.uf }, t);
+    G.own[M.uf] = A.pid; M.conq = 1; fx(S, { k: "conq", pid: A.pid, from: D.pid, uf: M.uf }, t);
     if (D.sede === M.uf) { // eliminado
       D.out = true; D.outBy = A.pid; owned(S, D.pid).forEach(u => G.own[u] = A.pid); n = 3;
       fx(S, { k: "elim", pid: A.pid, from: D.pid }, t); addLog(S, `${clubOf(D).n} foi eliminado por ${clubOf(A).n}!`, t);
@@ -314,9 +342,14 @@ function doPick(S, id, t) {
   if (X.n <= 0 || !L.sq.length) {
     if (L.out) { L.sq.forEach(y => G.pool.push([y.n, y.pos, y.ovr, y.age, clubOf(L).s])); L.sq = []; }
     else fillSquad(S, L);
-    nextTurn(S, t);
+    embalo(S, t);
   } else G.dl = t + Math.max(20, S.settings.tTurn) * 1000;
   return true;
+}
+function embalo(S, t) { // quem conquistou um estado pode atacar mais uma vez na mesma rodada (com o time já cansado)
+  const G = S.g, M = G.match, p = M && P(S, M.a);
+  if (!S.settings.emb || G.extra || !M || !M.conq || !p || p.out || checkWin(S, t) || !attackable(S, p.pid).length) return S.phase === "game" && !(G.step === "plan" && G.final) ? nextTurn(S, t) : undefined;
+  G.extra = 1; G.turn = p.pid; G.step = "turn"; G.match = null; G.pickS = null; G.dl = t + Math.min(30, S.settings.tTurn) * 1000; fx(S, { k: "emb", pid: p.pid }, t);
 }
 function bestPick(L) { return L.sq.slice().sort((a, b) => eff(b) - eff(a))[0]; }
 
@@ -348,14 +381,14 @@ function applyAction(S, a, pid, t) {
     if (a.t === "rename") { const n = cleanTxt(a.name, 16); if (!n) return false; p.name = n; return true; }
     if (a.t === "kick") { if (!host || a.pid === pid) return false; S.players = S.players.filter(x => x.pid !== a.pid); return true; }
     if (a.t === "club") { const i = +a.v; if (!(i >= 0 && i < CLUBES.length) || S.players.some(x => x.pid !== pid && x.club === i)) return false; p.club = i; return true; }
-    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], tTurn: [30, 45, 60], bal: [0, 1, 2], ally: [0, 1], fin: [0, 1], ev: [0, 1] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
+    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], tTurn: [30, 45, 60], bal: [0, 1, 2], ally: [0, 1], fin: [0, 1], ev: [0, 1], dur: [8, 12, 20, 0], emb: [0, 1] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
     if (a.t === "start") { if (!host || S.players.length < 2) return false; S.log = []; S.win = null; S.phase = "game"; S.startT = t; start(S, t); return true; }
     return false;
   }
   if (S.phase === "final") { if (a.t === "again" && host) { S.phase = "lobby"; S.g = null; S.win = null; S.players.forEach(x => { delete x.sq; delete x.obj; }); return true; } return false; }
   const G = S.g; if (!G) return false;
   if (a.t === "endgame" && host) { const r = rankAll(S); finish(S, r[0].pid, "O anfitrião encerrou: mais estados no mapa", t); return true; }
-  if (S.settings.ally && p && !p.out && G.step !== "match") {
+  if (S.settings.ally && p && !p.out && !["match", "plan", "half"].includes(G.step)) {
     if (a.t === "ally") { const q = P(S, String(a.to)); if (!q || q.out || q.pid === pid || allyOf(S, pid) || allyOf(S, q.pid) || G.offers[q.pid]) return false; G.offers[q.pid] = { from: pid, exp: t + 60000 }; fx(S, { k: "allyask", pid, to: q.pid }, t); addLog(S, `${clubOf(p).n} propôs aliança ao ${clubOf(q).n}`, t); return true; }
     if (a.t === "allyok" || a.t === "allyno") { const o = G.offers[pid]; if (!o) return false; delete G.offers[pid]; const q = P(S, o.from); if (a.t === "allyno" || !q || q.out || allyOf(S, pid) || allyOf(S, q.pid)) { addLog(S, `${clubOf(p).n} recusou a aliança com ${q ? clubOf(q).n : "?"}`, t); return true; }
       G.allies.push({ a: q.pid, b: pid, until: G.round + 2 }); fx(S, { k: "ally", pid: q.pid, to: pid }, t); addLog(S, `Aliança fechada: ${clubOf(q).n} e ${clubOf(p).n} até a rodada ${G.round + 2}`, t); return true; }
@@ -363,7 +396,14 @@ function applyAction(S, a, pid, t) {
   if (G.step === "turn" && pid === G.turn) {
     if (a.t === "buy") { const M = (G.mk && G.mk[pid]) || []; const i = M.findIndex(x => x.id === +a.id); if (i < 0) return false; const x = M[i]; if (p.money < x.price || p.sq.length >= SQ_MAX) return false; p.money -= x.price; M.splice(i, 1); delete x.price; p.sq.push(x); fx(S, { k: "buy", pid, n: x.n, ovr: x.ovr }, t); addLog(S, `${clubOf(p).n} contratou ${x.n} (${x.ovr})`, t); return true; }
     if (a.t === "atk") { const uf = String(a.uf); if (!attackable(S, pid).includes(uf)) return false; attack(S, p, uf, t); return true; }
+    if (a.t === "pass" && G.extra) { nextTurn(S, t); return true; } // no embalo, parar não conta como treino
     if (a.t === "pass") { p.sq.forEach(x => x.fat = Math.max(0, (x.fat || 0) - 1)); fx(S, { k: "rest", pid }, t); addLog(S, `${clubOf(p).n} preferiu treinar (elenco descansou)`, t); nextTurn(S, t); return true; }
+  }
+  if ((G.step === "plan" || G.step === "half") && (pid === G.match.a || pid === G.match.d)) {
+    const M = G.match, k = pid === M.a ? 0 : 1;
+    if (a.t === "sty") { if (!STYLES.includes(a.v) || M.pl[pid]) return false; M.pl[pid] = a.v; if (M.pl[M.a] && M.pl[M.d]) runHalf(S, G.step === "plan" ? 1 : 2, t); return true; }
+    if (a.t === "sub" && G.step === "half" && !M.pl[pid]) return subst(S, M, k, +a.out, +a.in);
+    return false;
   }
   if (G.step === "match" && a.t === "skip" && (pid === G.match.a || pid === G.match.d)) { G.skip = G.skip || {}; G.skip[pid] = 1; G.dl = Math.min(G.dl, t + 300); G.match.skipped = Object.keys(G.skip).length; return true; }
   if (G.step === "pick" && a.t === "pick" && pid === G.pickS.by) return doPick(S, +a.id, t);
@@ -375,7 +415,11 @@ function gameTick(S, t) {
   if (G.offers) for (const k in G.offers) if (t > G.offers[k].exp) { delete G.offers[k]; return true; }
   if (G.step === "order" && t >= G.dl) { nextTurn(S, t); return true; }
   if (G.step === "turn") { if (!isOn(S, G.turn) && G.dl - t > 4000) { G.dl = t + 4000; return true; } if (t >= G.dl) { applyAction(S, { t: "pass" }, G.turn, t); return true; } }
-  if (G.step === "match" && t >= G.dl) { G.skip = null; afterMatch(S, t); return true; }
+  if (G.step === "match" && t >= G.dl) { G.skip = null; if (G.match.half === 1) { G.step = "half"; G.dl = t + HALF_MS; G.match.pl = {}; } else afterMatch(S, t); return true; }
+  if (G.step === "plan" || G.step === "half") {
+    const M = G.match, wait = [M.a, M.d].filter(x => !M.pl[x] && isOn(S, x)); // quem está offline não segura o jogo
+    if (!wait.length || t >= G.dl) { runHalf(S, G.step === "plan" ? 1 : 2, t); return true; }
+  }
   if (G.step === "pick") { if (!isOn(S, G.pickS.by) && G.dl - t > 4000) { G.dl = t + 4000; return true; } if (t >= G.dl) { const L = P(S, G.pickS.from), b = bestPick(L); if (b) doPick(S, b.id, t); else nextTurn(S, t); return true; } }
   return false;
 }
@@ -388,10 +432,11 @@ function view(S, pid) {
     else if (p.obj) { p.objTxt = objText(S, R.obj); p.objOk = objDone(S, R); }
     if (R.sq && S.g) { p.str = Math.round(strength(lineup(R.sq)) * 10) / 10; p.terr = owned(S, p.pid).length; p.inc = income(S, p.pid).v; }
   });
+  if (V.g && V.g.match && V.g.match.pl) { const q = V.g.match.pl; V.g.match.chosen = Object.keys(q); V.g.match.pl = q[pid] ? { [pid]: q[pid] } : {}; } // o estilo do rival é segredo até a bola rolar
   if (V.g && S.phase === "game") V.g.can = S.g.turn === pid && S.g.step === "turn" ? attackable(S, pid) : [];
   return V;
 }
-if (false) module.exports = { DEF, newGame, applyAction, gameTick, view, P, owned, attackable, simulate, lineup, strength };
+if (false) module.exports = { DEF, newGame, applyAction, gameTick, view, P, owned, attackable, simulate, simInit, playHalf, lineup, strength, BEATS };
 
 /* ===== Guerra de Clubes: servidor das salas (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI (dados, cartas, leilões, pênaltis). Os jogadores mandam

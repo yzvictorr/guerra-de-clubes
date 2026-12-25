@@ -318,7 +318,7 @@ function setApp(html, root) {
   if (!walk(root, tmp)) root.innerHTML = html;
 }
 
-const ORDER_MS = 4800, MATCH_MS = 17000, M0 = 1500, MPM = 150;
+const ORDER_MS = 4800, H1_MS = 9400, M0 = 1500, MPM = 150;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 let S = null;
 // modo streamer: esconde o código da sala na tela
@@ -398,7 +398,7 @@ function render() {
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : ""));
+  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${window.tipBar ? tipBar() : ""}${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : ""));
   if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -469,19 +469,9 @@ function mapSVG(own, opts) {
 function inviteView() {
   return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
-function homeView() {
-  if (UI.invite && !NET.code) return inviteView();
-  const fake = {}; const cols = ["#ff4d61", "#3fa9f5", "#f7c948", "#19c37d", "#a98bff"]; UFS.forEach((u, i) => fake[u[0]] = "x" + (i * 7 % 5));
-  const save = S; S = { players: [0, 1, 2, 3, 4].map(i => ({ pid: "x" + i, color: cols[i], club: [0, 1, 5, 8, 12][i], sede: ["RJ", "SP", "MG", "RS", "BA"][i] })) };
-  const map = mapSVG(fake); S = save;
-  return `<section class="hero6"><div class="hcol"><div class="hlogo">${MARCA}</div><span class="kick">De 2 a 16 clubes · online</span>
-    <h1>O Brasil é<br><em>o campo de batalha.</em></h1>
-    <p>É o War, só que cada um comanda um clube com o elenco de verdade. Na sua vez você ataca um estado vizinho e quem decide é uma <b>partida simulada</b>, não o dado. Ganhou, leva o território e ainda tira um jogador do rival.</p>
-    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules">Como funciona</button></div></div>
-    <div class="hmap">${map}</div></section>
-  <div class="feat4">${[[ico("espadas"), "1 ataque por rodada", "Escolha um estado vizinho de um rival. Só quem ataca cansa (quem defende joga em casa), e quem perde entrega um jogador."], [ico("estadio"), "Partida simulada", "Escalação, cansaço, expulsões, lesões e mando de campo. Estádios gigantes e a sede valem mais em casa."], [ico("dupla"), "Leve os craques do rival", "Venceu? Escolha um jogador do elenco adversário. A sede tem muralha: precisa vencer 2 vezes nela para o rival cair. Tomou a sede? O rival é eliminado e você leva 3."], [ico("alvo"), "Objetivo secreto", "Conquistar o Nordeste, eliminar um rival, dominar o Sudeste e o Sul... ou o modo domínio do mapa."]].map(f => `<div class="ft"><i>${f[0]}</i><b>${f[1]}</b><span>${f[2]}</span></div>`).join("")}</div>
-  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">${ico("casa")} Você foi convidado para a sala <b>${codeTxt(UI.invite)}</b>. Coloque seu nome e clique em <b>Entrar</b>.</div>` : ""}
-  <div class="card col play" id="jogar" style="margin-top:22px">
+// cartão de criar/entrar na sala, usado pela página inicial
+function playCard() {
+  return `<div class="card col play" id="jogar">
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link. Cada um escolhe o seu clube.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
     <div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
@@ -490,6 +480,18 @@ function homeView() {
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
     <div class="err">${esc(UI.err)}</div></div>`;
 }
+function homeView() {
+  if (UI.invite && !NET.code) return inviteView();
+  const fake = {}; const cols = ["#ff4d61", "#3fa9f5", "#f7c948", "#19c37d", "#a98bff"]; UFS.forEach((u, i) => fake[u[0]] = "x" + (i * 7 % 5));
+  const save = S; S = { players: [0, 1, 2, 3, 4].map(i => ({ pid: "x" + i, color: cols[i], club: [0, 1, 5, 8, 12][i], sede: ["RJ", "SP", "MG", "RS", "BA"][i] })) };
+  const map = mapSVG(fake); S = save;
+  return `<section class="hm hm-gc"><div class="hmap" aria-hidden="true">${map}</div>
+    <div class="ord"><div class="hlogo">${MARCA}</div><h1>O Brasil é o campo de batalha</h1>
+      <p>Cada um comanda um clube com o elenco de verdade. Ataque o estado vizinho, vença a partida e leve o território, com um craque do rival junto.</p></div>
+    <div class="cmd">${playCard()}<div class="row hbt"><button class="btn" data-a="rules">Como funciona</button></div></div></section>
+  <section class="hm batt"><h2>Uma batalha, do plano ao apito</h2><ol>${[["15 s", "Plano", "Os dois técnicos escolhem o estilo em segredo. Pressão vence posse, posse vence contra-ataque, contra-ataque vence pressão."], ["45 min", "1º tempo", "A partida é simulada com escalação, cansaço, mando de campo e expulsões."], ["Intervalo", "Você mexe", "Até 3 substituições e um estilo novo para responder ao rival."], ["90 min", "Conquista", "Venceu? O estado é seu e você escolhe um jogador do elenco derrotado. Com embalo, ainda ataca de novo."]].map(([k, t, d]) => `<li><b class="num">${k}</b><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol>
+    <p class="sede">A <b>sede</b> tem muralha e só cai na segunda derrota. Quem perde a sede está fora. No fim vence quem cumprir o objetivo secreto ou dominar o mapa.</p></section>`;
+}
 
 /* ---------- sala ---------- */
 function previewSedes() { const taken = new Set(), out = {}; S.players.forEach(p => { const C = cl(p); let u = C.uf; if (taken.has(u)) { const seen = new Set([u]), q = [u]; u = null; while (q.length) { const x = q.shift(); if (!taken.has(x)) { u = x; break; } ADJ[x].forEach(v => { if (!seen.has(v)) { seen.add(v); q.push(v); } }); } } taken.add(u); out[p.pid] = u; }); return out; }
@@ -497,12 +499,14 @@ function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, my = me(), taken = {}; S.players.forEach(p => taken[p.club] = p.pid);
   const sedes = previewSedes();
   const byUF = {}; CLUBES.forEach((c, i) => (byUF[c.uf] = byUF[c.uf] || []).push(i));
-  return `<section class="banner"><div><span class="kick">Sala de espera</span><h2>Sala ${codeTxt(S.code)}</h2><p>Manda o link pros amigos: quem abrir entra direto na sala.</p></div><div class="row bx"><button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/8 clubes</span></div></section>${dicaBox()}
+  return `<section class="banner"><div><span class="kick">Sala de espera</span><h2>Sala ${codeTxt(S.code)}</h2><p>Manda o link pros amigos: quem abrir entra direto na sala.</p></div><div class="row bx"><button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/16 clubes</span></div></section>${dicaBox()}
   <div class="side"><div class="col">
     ${my ? `<div class="card col"><h3>Escolha o seu clube</h3><span class="small muted">O clube vem com o elenco de verdade. A sede fica no estado dele. Se dois amigos escolherem clubes do mesmo estado, um sorteio no começo decide quem fica com a sede de verdade: o outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.</span>
       <div class="clubs">${Object.keys(byUF).sort((a, b) => byUF[b].length - byUF[a].length).map(u => `<div class="ufg"><b>${esc(ufN(u))}</b><div>${byUF[u].map(i => { const c = CLUBES[i], by = taken[i], mine = by === MYPID; const ovr = c.sq.map(x => x[2]).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11; return `<button class="clb ${mine ? "on" : ""}" data-a="club" data-v="${i}" ${by && !mine ? "disabled" : ""}>${crest(c, "md")}<span>${esc(c.n)}</span>${st.bal ? "" : `<small class="ovb">${Math.round(ovr)}</small>`}${by && !mine ? `<em>${esc(pl(by).name)}</em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</div></div>` : ""}
     <div class="card col"><h3>Opções da guerra</h3><div class="grid2">
       <label class="f">Como vencer${seg("win", st.win, [["obj", "🎯 Objetivo secreto"], ["dom", "🗺️ Dominação total"]], dis)}</label>
+      <label class="f">Duração${seg("dur", st.dur == null ? 0 : st.dur, [[8, "Curta (8 rodadas)"], [12, "Normal (12)"], [20, "Longa (20)"], [0, "Sem limite"]], dis)}<small class="muted">${st.dur ? "Se ninguém vencer antes, ganha quem tiver mais estados no fim da última rodada." : "A guerra só acaba quando alguém vencer."}</small></label>
+      <label class="f">Embalo${seg("emb", st.emb == null ? 1 : st.emb, [[1, "Sim"], [0, "Não"]], dis)}<small class="muted">Conquistou um estado? Pode atacar mais uma vez na mesma rodada, com o time já cansado.</small></label>
       <label class="f">Tempo por jogada${seg("tTurn", st.tTurn, [[30, "30s"], [45, "45s"], [60, "60s"]], dis)}</label>
       <label class="f">Elencos${seg("bal", st.bal, [[1, "Equilibrados"], [0, "Reais (grandes mais fortes)"], [2, "Sorteados entre todos os clubes"]], dis)}<small class="muted">${st.bal === 2 ? "Cada clube mantém as posições do elenco, mas os jogadores são sorteados entre todos os clubes do jogo. Bom para quem quer jogar com um time pequeno." : ""}</small></label>
       <label class="f">Alianças${seg("ally", st.ally == null ? 1 : st.ally, [[1, "Valem"], [0, "Sem alianças"]], dis)}<small class="muted">Dois clubes podem fechar aliança por 2 rodadas. Quem atacar o aliado comete traição: a aliança acaba e o traído joga com +2.</small></label>
@@ -519,12 +523,12 @@ function lobbyView() {
 /* ---------- jogo ---------- */
 function gameView() {
   const G = S.g, mob = isMobile(), m = me();
-  const fight = G.step === "match" || G.step === "pick" ? (G.match || {}).uf : null;
+  const fight = ["match", "plan", "half", "pick"].includes(G.step) ? (G.match || {}).uf : null;
   const map = `<div class="card mapcard">${mapSVG(G.own, { can: G.can, sel: UI.sel, fight })}<div class="mleg">${S.players.filter(p => !p.out).map(p => `<span class="lgp ${p.pid === MYPID ? "me" : ""}" style="--c:${p.color}"><i></i>${esc(cl(p).s)} <b class="num">${p.terr != null ? p.terr : ""}</b>${(p.hp == null ? 2 : p.hp) < 2 ? " 🧱" : ""}</span>`).join("")}</div>
     <div class="mleg sub"><span>👑 sede (precisa de 2 vitórias para cair · 🟥🟥 = muralha)</span><span>🏟️ estádio gigante (mando +1)</span><span>🌱 celeiro (revela jovens)</span>${G.can && G.can.length ? `<span class="hl">⚔️ contorno amarelo = dá pra atacar · o resto fica apagado</span>` : ""}<span class="cred">mapa: svg-maps/brazil (CC BY 4.0)</span></div></div>`;
   const panel = allyOffer() + actionPanel();
   const clubs = `<div class="clist">${G.order.concat(S.players.filter(p => !G.order.includes(p.pid)).map(p => p.pid)).map(pid => clubCard(pl(pid))).join("")}</div>`;
-  const obj = m && m.objTxt ? `<div class="card objc"><span class="kick">🎯 Seu objetivo secreto</span><b>${esc(m.objTxt)}</b></div>` : m && S.settings.win === "dom" ? `<div class="card objc"><span class="kick">🗺️ Objetivo</span><b>Dominação total: ficar com os 27 estados</b></div>` : "";
+  const obj = m && m.objTxt ? `<div class="card objc"><span class="kick">🎯 Seu objetivo secreto</span><b>${esc(m.objTxt)}</b></div>` : m && S.settings.win === "dom" ? `<div class="card objc"><span class="kick">🗺️ Objetivo</span><b>Dominação total: ficar com os 27 estados${S.settings.dur ? `, ou ter mais estados no fim da rodada ${S.settings.dur}` : ""}</b></div>` : "";
   const log = `<div class="card col"><h3>Notícias da guerra</h3><div class="log">${S.log.slice(-12).reverse().map(l => `<div>${esc(l.txt)}</div>`).join("")}</div></div>`;
   const host = isHost() ? `<div class="row"><button class="btn sm ghost" data-a="endgame">${UI.endAsk ? "Encerrar mesmo?" : "Encerrar partida"}</button></div>` : "";
   const mySq = m && !m.out ? `<button class="btn" data-a="squad" data-k="${MYPID}">📋 Ver meu elenco (${m.sq.length})</button>` : "";
@@ -541,7 +545,7 @@ function allyRow(p) {
   const G = S.g, m = me(), al = allyPid(p.pid);
   let h = al ? `<span class="pill ally">🤝 aliado de ${esc(cl(pl(al)).s)} até a rodada ${allyUntil(p.pid)}</span>` : "";
   if (p.trai) h += `<span class="pill bad">🐍 traíra${p.trai > 1 ? " ×" + p.trai : ""}</span>`;
-  if (S.settings.ally && m && !m.out && !p.out && p.pid !== MYPID && !al && !allyPid(MYPID) && G.step !== "match") h += G.offers && G.offers[p.pid] && G.offers[p.pid].from === MYPID ? `<span class="pill">proposta enviada…</span>` : `<button class="btn sm ghost" data-a="ally" data-k="${p.pid}">🤝 Propor aliança</button>`;
+  if (S.settings.ally && m && !m.out && !p.out && p.pid !== MYPID && !al && !allyPid(MYPID) && !["match", "plan", "half"].includes(G.step)) h += G.offers && G.offers[p.pid] && G.offers[p.pid].from === MYPID ? `<span class="pill">proposta enviada…</span>` : `<button class="btn sm ghost" data-a="ally" data-k="${p.pid}">🤝 Propor aliança</button>`;
   return h ? `<div class="row allyrow">${h}</div>` : "";
 }
 function allyOffer() {
@@ -567,14 +571,14 @@ function myMarket(canBuy) {
   return `<div class="mkt"><div class="row"><b>🛒 Seu mercado da rodada</b><span class="spacer"></span><span class="small">💰 ${money(m.money)}</span></div>${L.length ? L.map(x => `<div class="mk ${x.star ? "star" : ""}"><span class="ov num">${x.ovr}</span><div><b>${x.star ? "⭐ " : ""}${esc(x.n)}</b><small>${esc(x.pos)} · ${x.age} anos · ${esc(x.from)}</small></div><span class="spacer"></span>${canBuy ? `<button class="btn sm ${m.money >= x.price ? "gold" : ""}" data-a="buy" data-k="${x.id}" ${m.money >= x.price ? "" : "disabled"}>${money(x.price)}</button>` : `<span class="small">${money(x.price)}</span>`}</div>`).join("") + (canBuy ? "" : `<span class="small muted">Você contrata na sua vez. Cada clube tem o seu mercado.</span>`) : `<span class="small muted">Mercado vazio nesta rodada.</span>`}</div>`;
 }
 function preview(uf) {
-  const m = me(), d = pl(S.g.own[uf]), u = UFS[UFI[uf]], home = 0.5 + (u[6] ? 1 : 0) + (d.sede === uf ? 1.5 : 0);
+  const m = me(), d = pl(S.g.own[uf]), u = UFS[UFI[uf]], home = 0.3 + (u[6] ? 1 : 0) + (d.sede === uf ? 2 : 0);
   return `<div class="prev"><div class="pv">${crest(cl(m), "lg")}<b>${esc(cl(m).s)}</b><span class="num">${m.str}</span></div><div class="vs"><span class="kick">${esc(u[1])}</span><b>VS</b><small>mando do rival +${home}${d.sede === uf ? " (sede!)" : ""}${u[6] ? " · " + esc(u[6]) : ""}</small></div><div class="pv">${crest(cl(d), "lg")}<b>${esc(cl(d).s)}</b><span class="num">${(d.str + home).toFixed(1)}</span></div></div>
     ${d.sede === uf ? `<div class="flash small">⚠️ É a sede do ${esc(cl(d).n)}: se você vencer, ele está eliminado e você leva 3 jogadores e todos os estados dele.</div>` : ""}`;
 }
 function actionPanel() {
   const G = S.g, m = me(), mine = G.turn === MYPID && G.step === "turn";
   if (G.step === "order") {
-    return `<div class="card col apanel"><div class="ahead"><span class="kick">Rodada ${G.round}</span><span class="spacer"></span>${dlEl(G.dl)}</div>${G.ev ? `<div class="evcard ev-${G.ev.k}"><span class="kick">${["copa", "janela", "crise", "patro"].includes(G.ev.k) ? { copa: "🏆 Copa do Brasil", janela: "🔁 Janela de transferências", crise: "🔥 Crise no clube", patro: "💼 Patrocínio master" }[G.ev.k] : ""}</span><b>${evTxt(G.ev)}</b></div>` : ""}<h3 class="center">Ordem sorteada da rodada</h3><p class="small muted center">Todo mundo joga nesta rodada, nesta ordem.</p>
+    return `<div class="card col apanel"><div class="ahead"><span class="kick">Rodada ${G.round}${S.settings.dur ? ` de ${S.settings.dur}` : ""}</span><span class="spacer"></span>${dlEl(G.dl)}</div>${G.ev ? `<div class="evcard ev-${G.ev.k}"><span class="kick">${["copa", "janela", "crise", "patro"].includes(G.ev.k) ? { copa: "🏆 Copa do Brasil", janela: "🔁 Janela de transferências", crise: "🔥 Crise no clube", patro: "💼 Patrocínio master" }[G.ev.k] : ""}</span><b>${evTxt(G.ev)}</b></div>` : ""}<h3 class="center">Ordem sorteada da rodada</h3><p class="small muted center">Todo mundo joga nesta rodada, nesta ordem.</p>
       <div class="roleta">${G.order.map((pid, i) => { const p = pl(pid); return `<div class="ro" style="${animDelay(G.dl - ORDER_MS + 600 + i * 550)};--c:${p.color}"><span class="num">${i + 1}º</span>${crest(cl(p), "md")}<b>${esc(cl(p).n)}</b>${tag(pid)}</div>`; }).join("")}</div>
       ${(G.inc || []).length ? `<div class="incs">${G.inc.map(x => `<span>${esc(cl(pl(x.pid)).s)} <b>+${x.v}</b></span>`).join("")}</div>` : ""}</div>`;
   }
@@ -585,11 +589,13 @@ function actionPanel() {
       const traiAlvo = UI.sel && allyPid(MYPID) && G.own[UI.sel] === allyPid(MYPID);
       body = (UI.sel && G.can.includes(UI.sel) ? preview(UI.sel) + (traiAlvo ? `<div class="flash bad">🐍 Esse estado é do seu aliado. Atacar é <b>traição</b>: a aliança acaba e ele joga com a torcida revoltada (+2).</div>` : "") + `<div class="row"><button class="btn red big grow" data-a="atk">${traiAlvo ? "🐍 Trair e atacar" : "⚔️ Atacar"} ${esc(ufN(UI.sel))}</button><button class="btn" data-a="unsel">Trocar</button></div>`
         : `<div class="flash small">${G.can.length ? "Toque num estado inimigo que esteja brilhando no mapa para atacar." : "Nenhum estado inimigo faz fronteira com você."}</div>`)
-        + `<button class="btn" data-a="pass">🏋️ Treinar (passar a vez e descansar o elenco)</button>`;
+        + (G.extra ? `<button class="btn" data-a="pass">Parar por aqui</button>` : `<button class="btn" data-a="pass">🏋️ Treinar (passar a vez e descansar o elenco)</button>`);
+      if (G.extra) body = `<div class="flash small"><b>No embalo!</b> Você conquistou um estado e pode atacar mais uma vez. Lembre que os titulares já cansaram.</div>` + body;
       body += myMarket(true);
     } else body = `<div class="flash small center">${esc(C.n)} está decidindo quem atacar…</div>` + myMarket(false);
     return `<div class="card col apanel" style="--c:${p.color}"><div class="ahead">${crest(C, "md")}<b>${esc(C.n)}</b>${tag(G.turn)}<span class="spacer"></span>${dlEl(G.dl)}</div>${body}</div>`;
   }
+  if (G.step === "plan" || G.step === "half") return planPanel();
   if (G.step === "match") return `<div class="card col apanel matchp" id="matchbox">${matchHTML()}</div>`;
   if (G.step === "pick") {
     const X = G.pickS, W = pl(X.by), L = pl(X.from), M = G.match, amW = X.by === MYPID;
@@ -601,18 +607,44 @@ function actionPanel() {
   }
   return `<div class="card apanel"></div>`;
 }
-function minuteNow(M) { return Math.max(0, Math.min(96, Math.floor((now() - M.t - M0) / MPM))); }
+/* ---------- escolha do estilo (antes do jogo e no intervalo) ---------- */
+const STY = { press: ["Pressão", "Sufoca a saída de bola", "posse"], posse: ["Posse", "Cansa quem espera atrás", "contra"], contra: ["Contra-ataque", "Mata quem sobe demais", "press"] };
+const styN = k => STY[k] ? STY[k][0] : "?";
+const styArt = k => `<svg class="styart" viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="1" width="62" height="38" rx="3"/><path d="M32 1v38"/><circle cx="32" cy="20" r="6"/>${{ press: '<path class="mv" d="M14 9h22m-5-4 5 4-5 4M14 20h30m-5-4 5 4-5 4M14 31h22m-5-4 5 4-5 4"/>', posse: '<path class="mv" d="M12 28 24 12l14 14L52 12"/><g class="dt"><circle cx="12" cy="28" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="38" cy="26" r="3"/><circle cx="52" cy="12" r="3"/></g>', contra: '<path class="mv" d="M10 31C22 31 34 26 54 9m-9 0h9v9"/><g class="dt"><circle cx="9" cy="12" r="3"/><circle cx="9" cy="21" r="3"/><circle cx="9" cy="31" r="3"/></g>' }[k]}</svg>`;
+function planPanel() {
+  const G = S.g, M = G.match, A = pl(M.a), D = pl(M.d), CA = cl(A), CD = cl(D), k = M.a === MYPID ? 0 : M.d === MYPID ? 1 : -1, half = G.step === "half";
+  const mineS = M.pl && M.pl[MYPID], last = M.hs[M.hs.length - 1], rival = k === 0 ? CD : CA;
+  const head = `<div class="ahead"><span class="kick">${half ? "Intervalo" : M.final ? "Mata-mata final" : `Batalha por ${esc(ufN(M.uf))}`}</span><span class="spacer"></span>${dlEl(G.dl)}</div>
+    <div class="sb" style="--ca:${CA.a};--cd:${CD.a}"><div class="st">${crest(CA, "xl")}<b>${esc(CA.n)}</b><small>força ${M.sa}</small></div><div class="sc">${half ? `<b class="num">${M.ga}</b><span>:</span><b class="num">${M.gd}</b>` : `<b>x</b>`}</div><div class="st">${crest(CD, "xl")}<b>${esc(CD.n)}</b><small>força ${M.sd}</small></div></div>`;
+  const recap = half && last ? `<div class="flash small center">${esc(CA.s)} foi de <b>${styN(last.s[0])}</b> e ${esc(CD.s)} de <b>${styN(last.s[1])}</b>. ${last.edge == null ? "Estilos iguais, ninguém levou vantagem." : `Vantagem do ${esc((last.edge ? CD : CA).n)}.`}</div>` : "";
+  if (k < 0) return `<div class="card col apanel planp">${head}${recap}<div class="flash small center">Os dois técnicos estão escolhendo ${half ? "o que muda para o segundo tempo" : "como jogar"}…</div></div>`;
+  if (mineS) return `<div class="card col apanel planp">${head}<div class="flash center">Você vai de <b>${styN(mineS)}</b>.<br><span class="small">Esperando o técnico do ${esc(rival.n)}…</span></div></div>`;
+  const cards = `<h3>${half ? "Como vai voltar para o segundo tempo?" : "Como você vai jogar?"}</h3><div class="stys">${Object.keys(STY).map(s => `<button class="sty ${half && M.sty[k] === s ? "was" : ""}" data-a="sty" data-k="${s}">${styArt(s)}<b>${STY[s][0]}</b><small>${STY[s][1]}</small><em>ganha de ${styN(STY[s][2])}</em></button>`).join("")}</div>${half ? "" : `<span class="small muted center">O rival só descobre a sua escolha no intervalo.</span>`}`;
+  let subs = "";
+  if (half) {
+    const xi = k ? M.xd : M.xa, left = 3 - M.subs[k], sq = me().sq, out = xi.find(x => x.id === UI.so && !x.r);
+    const bench = sq.filter(x => !xi.some(y => y.id === x.id) && !M.used[k].includes(x.id) && !x.inj && !x.sus && (!out || (x.pos === "GOL") === (out.pos === "GOL"))).map(x => ({ x, e: x.ovr - 3 * (x.fat || 0) + 4 })).sort((a, b) => b.e - a.e).slice(0, 8);
+    subs = `<div class="subs"><div class="row"><h3>Substituições</h3><span class="pill">${left} ${left === 1 ? "restante" : "restantes"}</span></div>${left ? `<span class="small muted">${out ? `Sai <b>${esc(out.n)}</b>. Quem entra? (já com o +4 de gás novo)` : "Toque em quem sai. Quem entra vem com gás novo (+4), e lesionado em campo rende 8 a menos."}</span>` : ""}
+      <div class="sbl">${(out ? bench.map(({ x, e }) => `<button class="sbp in ${e > out.e ? "up" : ""}" data-a="subin" data-k="${x.id}"><b class="num">${e}</b><span>${esc(x.n)}</span><small>${esc(x.pos)}</small></button>`) : xi.map(x => `<button class="sbp ${x.i ? "hurt" : ""} ${x.nw ? "new" : ""}" data-a="subout" data-k="${x.id}" ${x.r || !left || x.nw ? "disabled" : ""}><b class="num">${x.r ? "–" : x.e}</b><span>${esc(x.n)}</span><small>${x.r ? "expulso" : x.i ? "lesionado" : x.nw ? "entrou" : esc(x.pos)}</small></button>`)).join("")}</div>${out ? `<button class="btn sm ghost" data-a="subout" data-k="0">Cancelar troca</button>` : ""}</div>`;
+  }
+  return `<div class="card col apanel planp">${head}${recap}${subs}${cards}</div>`;
+}
+function minuteNow(M) { // o primeiro tempo para nos 45; o segundo começa quando os dois técnicos voltam do intervalo
+  if (M.half !== 2) return Math.max(0, Math.min(45, Math.floor((now() - M.t - M0) / MPM)));
+  return Math.max(45, Math.min(96, 45 + Math.floor((now() - M.t2 - 600) / MPM)));
+}
 function matchHTML() {
   const G = S.g, M = G.match; if (!M) return "";
-  const A = pl(M.a), D = pl(M.d), CA = cl(A), CD = cl(D), mn = minuteNow(M), done = now() - M.t > M0 + 96 * MPM || (G.skip && Object.keys(G.skip).length);
-  const evs = M.ev.filter(e => done || e.m <= mn); const sc = [0, 0]; evs.forEach(e => { if (e.k === "goal") sc[e.s]++; });
-  const EI = { goal: "⚽", yel: "🟨", red: "🟥", inj: "🩹" };
+  const A = pl(M.a), D = pl(M.d), CA = cl(A), CD = cl(D), mn = minuteNow(M), sk = G.skip && Object.keys(G.skip).length, done = M.half === 2 && (now() - M.t2 > 600 + 51 * MPM || sk), last = M.hs[M.hs.length - 1] || { s: [] };
+  const evs = M.ev.filter(e => done || sk || e.m <= mn); const sc = [0, 0]; evs.forEach(e => { if (e.k === "goal") sc[e.s]++; });
+  const EI = { goal: "⚽", yel: "🟨", red: "🟥", inj: "🩹", sub: "🔁" };
   const can = M.a === MYPID || M.d === MYPID;
   const res = done ? (M.final ? `${M.res === "a" ? CA.n : CD.n} é campeão da guerra!${M.pens ? ` Pênaltis ${M.pens[0]} x ${M.pens[1]}` : ""}` : M.res === "a" ? `${CA.n} conquista ${ufN(M.uf)}!` : M.res === "d" ? `${CD.n} defende ${ufN(M.uf)}!` : `Empate: ${CD.n} segura ${ufN(M.uf)}`) : "";
   return `<div class="ahead"><span class="kick">${M.final ? "🏆 Mata-mata final · campo neutro" : M.betray ? `🐍 Traição em ${esc(ufN(M.uf))}` : `⚔️ Batalha por ${esc(ufN(M.uf))}`}</span><span class="spacer"></span>${can && !done ? `<button class="btn sm ghost" data-a="skip">Pular ⏩</button>` : ""}</div>
-    <div class="tvbar"><span class="live">${done ? "ENCERRADO" : "● AO VIVO"}</span><span>Guerra de Clubes · ${esc(ufN(M.uf))}</span></div><div class="sb" style="--ca:${CA.a};--cd:${CD.a}"><div class="st">${crest(CA, "xl")}<b>${esc(CA.n)}</b><small>ataque · ${M.sa}</small></div><div class="sc"><b class="num">${sc[0]}</b><span>:</span><b class="num">${sc[1]}</b><em class="num ${done ? "end" : ""}">${done ? "FIM" : mn + "'"}</em></div><div class="st">${crest(CD, "xl")}<b>${esc(CD.n)}</b><small>casa · ${M.sd}</small></div></div>
+    <div class="tvbar"><span class="live">${done ? "ENCERRADO" : "● AO VIVO"}</span><span>Guerra de Clubes · ${esc(ufN(M.uf))}</span></div><div class="sb" style="--ca:${CA.a};--cd:${CD.a}"><div class="st">${crest(CA, "xl")}<b>${esc(CA.n)}</b><small>${styN(last.s[0])} · ${M.sa}</small></div><div class="sc"><b class="num">${sc[0]}</b><span>:</span><b class="num">${sc[1]}</b><em class="num ${done ? "end" : ""}">${done ? "FIM" : mn + "'"}</em></div><div class="st">${crest(CD, "xl")}<b>${esc(CD.n)}</b><small>${styN(last.s[1])} · ${M.sd}</small></div></div>
+    ${last.edge != null ? `<div class="edge s${last.edge}">${styN(last.s[last.edge])} ganha de ${styN(last.s[1 - last.edge])}: vantagem do ${esc((last.edge ? CD : CA).s)}</div>` : `<div class="edge">Estilos iguais</div>`}
     <div class="mbar"><i style="width:${Math.min(100, mn / 90 * 100)}%"></i></div>
-    <div class="evs">${evs.slice().reverse().map(e => `<div class="ev ${e.k} s${e.s} ${!done && mn - e.m < 2 ? "nw" : ""}"><span class="num">${e.m > 90 ? "90+" + (e.m - 90) : e.m}'</span><i>${EI[e.k]}</i><b>${esc(e.n)}</b><small>${e.k === "goal" ? (e.s ? CD.s : CA.s) + " " + e.sc.join("×") : e.k === "red" ? "expulso, suspenso no próximo jogo" : e.k === "inj" ? "lesionado" + (e.r ? ` (${e.r} rod.)` : "") : ""}</small></div>`).join("") || `<div class="small muted center">Bola rolando…</div>`}</div>
+    <div class="evs">${evs.slice().reverse().map(e => `<div class="ev ${e.k} s${e.s} ${!done && mn - e.m < 2 ? "nw" : ""}"><span class="num">${e.m > 90 ? "90+" + (e.m - 90) : e.m}'</span><i>${EI[e.k]}</i><b>${esc(e.n)}</b><small>${e.k === "goal" ? (e.s ? CD.s : CA.s) + " " + e.sc.join("×") : e.k === "red" ? "expulso, suspenso no próximo jogo" : e.k === "inj" ? "lesionado" : e.k === "sub" ? "entra no lugar de " + esc(e.o) : ""}</small></div>`).join("") || `<div class="small muted center">Bola rolando…</div>`}</div>
     ${done ? `<div class="mres ${M.res}">${esc(res)}</div>` : ""}
     <details class="xis"><summary>Escalações</summary><div class="xi2">${[M.xa, M.xd].map((xi, k) => `<div><b>${esc(k ? CD.s : CA.s)}</b>${xi.map(x => `<span>${esc(x.pos)} ${esc(x.n)} <em>${x.e}</em></span>`).join("")}</div>`).join("")}</div></details>`;
 }
@@ -638,14 +670,14 @@ function liveMatch() {
   const det = el.querySelector("details"), open = det && det.open;
   el.innerHTML = matchHTML(); if (open) el.querySelector("details").open = true;
   const mn = minuteNow(S.g.match);
-  if (mn !== lastMin) { const nw = S.g.match.ev.filter(e => e.m > lastMin && e.m <= mn); const few = nw.length <= 2; nw.forEach(e => { if (few) tvLance(e); if (e.k === "goal") { SFX.goal(); if (e.s === 0 && S.g.match.a === MYPID || e.s === 1 && S.g.match.d === MYPID) confetti(50); } if (e.k === "red") SFX.bad(); }); if (lastMin < 0 && mn < 2) SFX.whistle(); if (mn >= 90 && lastMin < 90) SFX.whistle(); lastMin = mn; }
+  if (mn !== lastMin) { const nw = S.g.match.ev.filter(e => e.m > lastMin && e.m <= mn && e.k !== "sub"); const few = nw.length <= 2; nw.forEach(e => { if (few) tvLance(e); if (e.k === "goal") { SFX.goal(); if (e.s === 0 && S.g.match.a === MYPID || e.s === 1 && S.g.match.d === MYPID) confetti(50); } if (e.k === "red") SFX.bad(); }); if (lastMin < 0 && mn < 2) SFX.whistle(); if (mn >= 90 && lastMin < 90) SFX.whistle(); lastMin = mn; }
 }
 setInterval(liveMatch, 200);
 
 /* ---------- fim ---------- */
 function finalView() {
   const w = S.win, W = pl(w.pid), C = cl(W);
-  return `<section class="champ2" style="--c:${W.color}"><div class="champtf">${trofeu3d(trofeuDe())}</div><span class="kick">Campeão da Guerra de Clubes</span><h1>${esc(C.n)}</h1><p>${tag(w.pid)} · ${esc(w.reason)}</p></section>
+  return `<section class="champ2" style="--c:${W.color}"><div class="champtf">${trofeu3d(trofeuDe())}</div><span class="kick">Campeão da Guerra de Clubes</span><h1>${esc(C.n)}</h1><p>${tag(w.pid)} · ${esc(w.reason)}</p></section>${shareTop()}
   ${timelineHTML(S.g && S.g.tl, { title: "Estados de cada clube por rodada" })}
   <div class="grid2"><div class="card col"><h3>Mapa final</h3>${mapSVG(S.g ? S.g.own : {}, {})}</div>
   <div class="card col"><h3>Classificação</h3><table class="tbl rank"><tr><th>#</th><th>Clube</th><th>Estados</th><th>V-E-D</th><th>💰</th></tr>${w.rank.map((r, k) => { const p = pl(r.pid); return `<tr class="${r.pid === MYPID ? "hum" : ""}"><td class="num">${k + 1}</td><td><span class="row nowrap">${crest(cl(p), "sm")}${esc(cl(p).n)}${r.out ? ` <span class="pill bad">eliminado</span>` : ""}</span><small class="muted">${esc(p.name)}${r.obj ? " · 🎯 " + esc(r.obj) + (r.objOk ? " ✓" : "") : ""}</small></td><td class="num">${r.terr}</td><td class="num">${r.w}-${r.d}-${r.l}</td><td class="num">${money(r.money)}</td></tr>`; }).join("")}</table></div></div>
@@ -656,10 +688,10 @@ function finalView() {
 function rulesModal() {
   return `<div class="modal" data-a="rulesclose"><div class="mbox rules" data-stop="1"><button class="btn sm ghost mx" data-a="rulesclose">${ic("x")}</button><span class="kick">Regras</span><h2>Guerra de Clubes</h2>
     <p>Cada jogador escolhe um clube brasileiro, com o elenco de verdade. A sede fica no estado do clube e o resto do mapa é dividido entre todos, como no War.</p>
-    <h4>A rodada</h4><p>No começo de cada rodada todo mundo recebe a renda dos seus estados e a ordem de ataque é sorteada. Todos os clubes jogam em toda rodada. Na sua vez você pode contratar no mercado e então <b>atacar um estado de um rival que faça fronteira com algum estado seu</b>, ou treinar para descansar o elenco. Só um ataque por rodada.</p>
-    <h4>A batalha</h4><p>O ataque é uma partida simulada entre os titulares dos dois clubes. Quem defende tem mando de campo, maior em estádios gigantes 🏟️ e na própria sede. <b>Só quem ataca cansa</b> (o time viajou e jogou fora); quem defende joga em casa e não perde fôlego. O cansaço baixa uma rodada por vez, e passar a vez para treinar descansa mais. Jogadores podem ser expulsos (suspensos no jogo seguinte) ou se lesionar.</p>
+    <h4>A rodada</h4><p>No começo de cada rodada todo mundo recebe a renda dos seus estados e a ordem de ataque é sorteada. Todos os clubes jogam em toda rodada. Na sua vez você pode contratar no mercado e então <b>atacar um estado de um rival que faça fronteira com algum estado seu</b>, ou treinar para descansar o elenco. É um ataque por rodada, mas com o <b>embalo</b> ligado quem conquista um estado pode atacar mais uma vez.</p>
+    <h4>A batalha</h4><p>Antes do jogo, os dois técnicos escolhem o estilo em segredo: <b>Pressão ganha de Posse, Posse ganha de Contra-ataque e Contra-ataque ganha de Pressão</b>. No <b>intervalo</b> dá para trocar o estilo e fazer até 3 substituições: quem entra vem com gás novo. Quem defende tem mando de campo, maior em estádios gigantes 🏟️ e na própria sede. <b>Só quem ataca cansa</b> (o time viajou e jogou fora); quem defende joga em casa e não perde fôlego. O cansaço baixa uma rodada por vez, e passar a vez para treinar descansa mais. Jogadores podem ser expulsos (suspensos no jogo seguinte) ou se lesionar.</p>
     <h4>Depois do jogo</h4><p>Se o atacante vence, fica com o estado e escolhe um jogador do elenco rival. Empate: o estado continua com quem defendeu. Se o atacante perde, é o defensor quem leva um jogador dele. A <b>sede</b> 👑 tem muralha: a primeira vitória nela só derruba a muralha (o estado continua com o dono e você leva 1 jogador). Uma segunda vitória lá elimina o rival: você fica com todos os estados dele e escolhe 3 jogadores. O mando de campo na sede também é o maior do mapa.</p>
-    <h4>Como vencer</h4><p>Não tem limite de rodadas: a guerra só acaba quando alguém vence. No modo <b>objetivo secreto</b>, cada um recebe uma missão (conquistar regiões, dominar X estados ou eliminar um rival) e ganha quem cumprir a sua primeiro. No modo <b>dominação total</b>, ganha quem ficar com os 27 estados. Nos dois modos, eliminar todos os rivais também dá a vitória.</p><h4>Alianças e mata-mata</h4><p>Dá para propor aliança a um rival por 2 rodadas: aliados não se atacam, e quem trai leva desvantagem no jogo. Se a opção de mata-mata estiver ligada, quando sobrarem 2 clubes eles decidem tudo num jogo em campo neutro (com pênaltis se empatar) e o vencedor fica com o mapa inteiro.</p>
+    <h4>Como vencer</h4><p>A sala escolhe a duração: 8, 12 ou 20 rodadas, ou sem limite. Se ninguém vencer antes, ganha quem tiver mais estados no fim da última rodada. No modo <b>objetivo secreto</b>, cada um recebe uma missão (conquistar regiões, dominar X estados ou eliminar um rival) e ganha quem cumprir a sua primeiro. No modo <b>dominação total</b>, ganha quem ficar com os 27 estados. Nos dois modos, eliminar todos os rivais também dá a vitória.</p><h4>Alianças e mata-mata</h4><p>Dá para propor aliança a um rival por 2 rodadas: aliados não se atacam, e quem trai leva desvantagem no jogo. Se a opção de mata-mata estiver ligada, quando sobrarem 2 clubes eles decidem tudo num jogo em campo neutro (com pênaltis se empatar) e o vencedor fica com o mapa inteiro.</p>
     <h4>Eventos aleatórios</h4><p>Se a opção estiver ligada, algumas rodadas começam com um evento: Copa do Brasil (dois clubes sorteados jogam em campo neutro valendo R$ 60 mi), janela de transferências (mercado maior e mais barato), crise no clube que lidera (elenco cansado e multa) ou patrocínio master para quem tem menos estados.</p><h4>Estados especiais</h4><p>🌱 Celeiros revelam jovens da base de vez em quando. Os estados ricos (SP, RJ, MG...) rendem mais dinheiro.</p></div></div>`;
 }
 function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><button class="btn sm ghost mx" data-a="qrclose">${ic("x")}</button><h3>Aponte a câmera</h3><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${codeTxt(S.code)}</b></div></div>`; }
@@ -681,7 +713,8 @@ function effects(prev) {
   if (S.phase === "final" && prev.phase !== "final") { setTimeout(() => { SFX.win(); confetti(150); }, 300); return; }
   const G = S.g, PG = prev.g; if (!G || !PG) return;
   if (G.step === "order" && PG.step !== "order") { G.order.forEach((_, i) => setTimeout(SFX.tick, 600 + i * 550)); }
-  if (G.step === "match" && PG.step !== "match") lastMin = -1;
+  if (G.step === "match" && PG.step !== "match") lastMin = G.match.half === 2 ? 45 : -1;
+  if (G.step === "plan" && PG.step !== "plan" || G.step === "half" && PG.step !== "half") { UI.so = 0; if (G.step === "half") SFX.whistle(); if ([G.match.a, G.match.d].includes(MYPID)) { SFX.turn(); if (isMobile()) { UI.tab = "mapa"; render(); const el = document.querySelector(".planp"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } } }
   if (G.turn === MYPID && G.step === "turn" && (PG.turn !== MYPID || PG.step !== "turn")) { SFX.turn(); if (isMobile()) { UI.tab = "mapa"; render(); } }
   (S.fxl || []).filter(f => f.id > UI.fxSeen).forEach(f => {
     UI.fxSeen = Math.max(UI.fxSeen, f.id); const p = pl(f.pid), C = cl(p);
@@ -697,6 +730,7 @@ function effects(prev) {
     if (f.k === "pick") banner(`✍️ ${esc(f.n)} (${f.ovr}) agora joga no ${esc(C.n)}`);
     if (f.k === "buy") { SFX.coin(); banner(`🛒 ${esc(C.n)} contratou ${esc(f.n)} (${f.ovr})`, "pay"); }
     if (f.k === "youth") banner(`🌱 ${esc(C.n)} revelou ${esc(f.n)} (${f.ovr}) na base de ${esc(f.uf)}`, "pay");
+    if (f.k === "emb") banner(`${esc(C.n)} está no embalo e pode atacar de novo`, "gold");
     if (f.k === "rest") banner(`🏋️ ${esc(C.n)} treinou e descansou o elenco`);
     if (f.k === "wall") { SFX.bad(); banner(`🧱 ${esc(C.n)} derrubou a muralha da sede do ${esc(cl(pl(f.from)).n)}! Mais uma vitória ali elimina`, "bad"); }
     if (f.k === "rebuild") banner(`🏰 ${esc(C.n)} reconstruiu a muralha da sede`, "gold");
@@ -748,6 +782,9 @@ document.addEventListener("click", e => {
     case "atk": if (UI.sel) { act({ t: "atk", uf: UI.sel }); UI.sel = null; } return;
     case "pass": return act({ t: "pass" });
     case "buy": return act({ t: "buy", id: +k });
+    case "sty": return act({ t: "sty", v: k });
+    case "subout": UI.so = +k; return r();
+    case "subin": act({ t: "sub", out: UI.so, in: +k }); UI.so = 0; return;
     case "skip": return act({ t: "skip" });
     case "pick": return act({ t: "pick", id: +k });
   }
@@ -868,11 +905,20 @@ document.addEventListener("click", e => {
 function vezTxt() {
   const G = S && S.g; if (!G || S.phase !== "game") return null;
   if (G.step === "turn" && G.turn && G.turn !== MYPID) { const p = pl(G.turn); return { who: cl(p).n, txt: "está escolhendo onde atacar", av: crest(cl(p), "md"), c: p.color, dl: G.dl }; }
+  if ((G.step === "plan" || G.step === "half") && G.match.a !== MYPID && G.match.d !== MYPID) { const p = pl(G.match.a); return { who: cl(p).n + " x " + cl(pl(G.match.d)).n, txt: G.step === "plan" ? "vão escolher o estilo de jogo" : "estão no intervalo", av: crest(cl(p), "md"), c: p.color, dl: G.dl }; }
   if (G.step === "pick" && G.pickS && G.pickS.by !== MYPID) { const p = pl(G.pickS.by); return { who: cl(p).n, txt: `está escolhendo um jogador do ${cl(pl(G.pickS.from)).s}`, av: crest(cl(p), "md"), c: p.color, dl: G.dl }; }
   return null;
 }
 function trofeuDe() { const p = S.win && pl(S.win.pid); if (!p) return {}; const C = cl(p); return { img: `https://tmssl.akamaized.net/images/wappen/head/${C.id}.png`, c: p.color }; }
-function shareData() { const w = S.win; if (!w) return null; const W = pl(w.pid); return { logo: MARCA, tl: S.g && S.g.tl, title: "Guerra de Clubes", file: "guerra-de-clubes-resultado", winner: { name: cl(W).n, av: AV(W) }, reason: w.reason, unit: "estados", rows: w.rank.map(r => { const p = pl(r.pid); return { name: `${cl(p).n} (${p.name})`, v: r.terr, color: p.color, av: AV(p) }; }) }; }
+function shareData() { const w = S.win; if (!w) return null; const W = pl(w.pid); return { logo: MARCA, tl: S.g && S.g.tl, title: "Guerra de Clubes", file: "guerra-de-clubes-resultado", line: `${cl(W).n} (${W.name}) venceu!`, winner: { name: cl(W).n, av: AV(W) }, reason: w.reason, unit: "estados", awards: shAwards(), art: shArt(), rows: w.rank.map(r => { const p = pl(r.pid); return { name: `${cl(p).n} (${p.name})`, v: r.terr, color: p.color, av: AV(p) }; }) }; }
+// mapa do Brasil com a cor do dono de cada estado
+function shArt() {
+  if (!S.g || !S.g.own) return null;
+  return { t: "O mapa no fim", draw(c, b, T) {
+    const s = Math.min(b.w / GEO.W, b.h / GEO.H); c.translate(b.x + (b.w - GEO.W * s) / 2, b.y + (b.h - GEO.H * s) / 2); c.scale(s, s); c.translate(GEO.ox || 0, GEO.oy || 0); c.lineJoin = "round";
+    UFS.forEach(u => { const p = pl(S.g.own[u[0]]), P = new Path2D(GEO.d[u[0]]); c.fillStyle = p ? p.color : T.soft; c.fill(P); c.strokeStyle = T.light ? "#fff" : "#0b0d12"; c.lineWidth = 2.5; c.stroke(P); });
+  } };
+}
 function awardsData() { return awFromTL(S.g && S.g.tl, { fmt: v => v + (v === 1 ? " estado" : " estados"), xl: "rodada" }); }
 /* ==== /SHOWG ==== */
 /* ==== SHOW: suspense antes das revelações, "vez de fulano", placar de TV e troféu 3D ==== */
@@ -1056,17 +1102,18 @@ function awBox(list) {
 function endBar(o) {
   o = o || {}; const h = typeof isHost === "function" && isHost();
   let aw = ""; try { aw = typeof awardsData === "function" ? awBox(awardsData()) : ""; } catch (e) { }
-  return aw + `<div class="endbar2">${h ? `<button class="btn gold big" data-a="rematch">${typeof ico === "function" ? ico("setas") : ""} Revanche</button><button class="btn" data-a="again">${esc(o.again || "Mudar as configurações")}</button>` : `<button class="btn gold big" data-a="askrematch">Pedir revanche</button><span class="small muted">o anfitrião começa com um toque</span>`}<button class="btn" data-a="sharecard">${typeof ico === "function" ? ico("balao") : ""} Compartilhar o resultado</button></div>`;
+  return aw + `<div class="endbar2">${h ? `<button class="btn gold big" data-a="rematch">${typeof ico === "function" ? ico("setas") : ""} Revanche</button><button class="btn" data-a="again">${esc(o.again || "Mudar as configurações")}</button>` : `<button class="btn gold big" data-a="askrematch">Pedir revanche</button><span class="small muted">o anfitrião começa com um toque</span>`}</div>`;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest('[data-a="rematch"],[data-a="askrematch"],[data-a="sharecard"],[data-a="sharedl"],[data-a="sharego"],[data-a="shareclose"]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-a="rematch"],[data-a="askrematch"],[data-a="sharecard"],[data-a="sharedl"],[data-a="sharego"],[data-a="shareclose"],[data-a="sharecopy"]'); if (!b) return;
   const a = b.dataset.a; e.stopPropagation(); e.preventDefault();
   if (a === "rematch" && typeof act === "function") act({ t: "rematch" });
   if (a === "askrematch" && typeof act === "function") { act({ t: "chat", txt: "🔁 Bora revanche!" }); b.disabled = true; b.textContent = "Pedido enviado"; }
   if (a === "sharecard") shareCard();
+  if (a === "sharecopy" && SHOW.card) shCopy(b);
   if (a === "shareclose") { const m = document.querySelector(".sharem"); if (m) m.remove(); }
   if (a === "sharedl" && SHOW.card) { const l = document.createElement("a"); l.href = URL.createObjectURL(SHOW.card.blob); l.download = SHOW.card.name; document.body.appendChild(l); l.click(); l.remove(); }
-  if (a === "sharego" && SHOW.card) { const f = new File([SHOW.card.blob], SHOW.card.name, { type: "image/png" }); navigator.share({ files: [f], title: SHOW.card.title, text: SHOW.card.text }).catch(() => { }); }
+  if (a === "sharego" && SHOW.card) { const f = new File([SHOW.card.blob], SHOW.card.name, { type: "image/png" }); navigator.share({ files: [f], title: SHOW.card.title, text: SHOW.card.text }).then(() => { const m = document.querySelector(".sharem"); if (m) m.remove(); }).catch(() => { }); }
 }, true);
 function shSvgImg(svg) {
   return new Promise(res => {
@@ -1075,65 +1122,91 @@ function shSvgImg(svg) {
   });
 }
 function shCssv(n, d) { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || d; }
+/* botão de destaque logo abaixo do campeão, em toda tela final */
+function shareTop() { return `<div class="shtop"><button class="btn big shwa" data-a="sharecard">${typeof ico === "function" ? ico("balao") : ""} Mandar o resultado no WhatsApp</button></div>`; }
+// imagem do resultado (1080 × 1350): campeão, classificação, um painel próprio de cada jogo (D.art), prêmios e o endereço para jogar
 async function shareCard() {
   let D; try { D = typeof shareData === "function" ? shareData() : null; } catch (e) { D = null; }
   if (!D) return;
-  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
-  const paper = shCssv("--paper", "#0c0d10"), panel = shCssv("--panel", "#14161c"), ink = shCssv("--ink", "#f4f1ea"), acc = shCssv("--acc", "#f7c948"), acc2 = shCssv("--acc2", "#3fa9f5");
-  const disp = shCssv("--display", "Anton, sans-serif"), body = shCssv("--body", "Archivo, sans-serif");
+  const W = 1080, H = 1350, X = 70, IW = W - X * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+  const paper = shCssv("--paper", "#0c0d10"), ink = shCssv("--ink", "#f4f1ea"), acc = D.acc || shCssv("--acc", "#f7c948"), acc2 = shCssv("--acc2", "#3fa9f5"), onAcc = D.acc ? "#fff" : shCssv("--on-acc", "#111");
+  const disp = shCssv("--display", "Anton, sans-serif"), body = shCssv("--body", "Archivo, sans-serif"), light = document.documentElement.classList.contains("light");
   try { await Promise.all([document.fonts.load(`90px ${disp}`), document.fonts.load(`700 30px ${body}`)]); } catch (e) { }
-  const light = document.documentElement.classList.contains("light");
+  const T = { ink, acc, acc2, disp, body, light, onAcc, soft: light ? "rgba(0,0,0,.09)" : "rgba(255,255,255,.1)", box: light ? "rgba(255,255,255,.78)" : "rgba(0,0,0,.38)" };
+  const tx = (t, x, y, font, col, al, a) => { c.font = font; c.fillStyle = col || ink; c.textAlign = al || "left"; c.globalAlpha = a == null ? 1 : a; c.fillText(t, x, y); c.globalAlpha = 1; };
+  const panel = (x, y, w, h, t) => { c.fillStyle = T.box; shRR(c, x, y, w, h, 24); c.fill(); if (t) { c.font = `800 21px ${body}`; tx(shClip(c, t.toUpperCase(), w - 56), x + 28, y + 40, `800 21px ${body}`, light ? ink : acc); } };
   // fundo: cor do tema, dois focos de luz, listras e granulado
   c.fillStyle = paper; c.fillRect(0, 0, W, H);
-  const g1 = c.createRadialGradient(140, 120, 0, 140, 120, 760); g1.addColorStop(0, shAl(c, acc, .33)); g1.addColorStop(1, "transparent"); c.fillStyle = g1; c.fillRect(0, 0, W, H);
-  const g2 = c.createRadialGradient(W - 80, H - 200, 0, W - 80, H - 200, 700); g2.addColorStop(0, shAl(c, acc2, .27)); g2.addColorStop(1, "transparent"); c.fillStyle = g2; c.fillRect(0, 0, W, H);
-  c.save(); c.globalAlpha = light ? .05 : .04; c.fillStyle = ink; for (let x = -H; x < W; x += 46) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x + 22 + H, H); c.lineTo(x + H, H); c.fill(); } c.restore();
-  c.save(); for (let i = 0; i < 9000; i++) { c.globalAlpha = Math.random() * .06; c.fillStyle = Math.random() < .5 ? "#000" : "#fff"; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.restore();
-  // moldura
-  c.strokeStyle = acc; c.lineWidth = 6; c.globalAlpha = .9; shRR(c, 30, 30, W - 60, H - 60, 34); c.stroke(); c.globalAlpha = 1;
-  // logo
-  const logo = await shSvgImg(D.logo); if (logo) { const lw = 430, lh = lw * (logo.height / logo.width || .48); c.drawImage(logo, (W - lw) / 2, 58, lw, lh); }
-  // faixa
-  let y = 300; c.font = `800 24px ${body}`; c.textAlign = "center"; const band = `RESULTADO FINAL  ·  ${new Date().toLocaleDateString("pt-BR")}${D.mode ? "  ·  " + D.mode.toUpperCase() : ""}`; const bw = c.measureText(band).width + 60;
-  c.fillStyle = acc; shRR(c, (W - bw) / 2, y - 34, bw, 50, 25); c.fill(); c.fillStyle = shCssv("--on-acc", "#111"); c.fillText(band, W / 2, y);
-  // troféu com a camisa do campeão
-  y = 360; shTrophy(c, W / 2, y, 1.65); const av = await shSvgImg(D.winner && D.winner.av);
-  c.save(); c.beginPath(); c.arc(W / 2, y + 92, 58, 0, Math.PI * 2); c.fillStyle = "#fffbea"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#c8901a"; c.stroke(); c.clip(); if (av) c.drawImage(av, W / 2 - 50, y + 42, 100, 100); c.restore();
-  // nome do campeão
-  y = 700; c.fillStyle = ink; c.font = `400 ${shFit(c, D.winner.name.toUpperCase(), disp, 120, W - 160)}px ${disp}`; c.fillText(D.winner.name.toUpperCase(), W / 2, y);
-  c.font = `600 30px ${body}`; c.globalAlpha = .85; shWrap(c, D.reason || "", W / 2, y + 56, W - 200, 38, 2); c.globalAlpha = 1;
-  // classificação
-  y = 820; const rows = (D.rows || []).slice(0, 6), mx = Math.max(1, ...rows.map(r => +r.v || 0));
-  c.fillStyle = light ? "rgba(255,255,255,.75)" : "rgba(0,0,0,.35)"; shRR(c, 80, y, W - 160, 70 + rows.length * 66, 26); c.fill();
-  c.textAlign = "left"; c.font = `800 22px ${body}`; c.fillStyle = acc; c.fillText((D.unit ? "CLASSIFICAÇÃO · " + D.unit : "CLASSIFICAÇÃO").toUpperCase(), 116, y + 46);
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i], ry = y + 74 + i * 66;
-    c.font = `400 40px ${disp}`; c.fillStyle = i === 0 ? acc : ink; c.textAlign = "center"; c.fillText(String(i + 1), 132, ry + 38); c.textAlign = "left";
-    const im = await shSvgImg(r.av); if (im) c.drawImage(im, 166, ry, 50, 50);
-    c.font = `700 30px ${body}`; c.fillStyle = ink; c.fillText(shClip(c, r.name, 330), 232, ry + 36);
-    const bx = 580, bw2 = 250, frac = Math.max(.04, (+r.v || 0) / mx); c.fillStyle = light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)"; shRR(c, bx, ry + 14, bw2, 22, 11); c.fill(); c.fillStyle = r.color || acc; shRR(c, bx, ry + 14, bw2 * frac, 22, 11); c.fill();
-    c.font = `400 34px ${disp}`; c.fillStyle = ink; c.textAlign = "right"; c.fillText(r.label != null ? String(r.label) : String(r.v), W - 116, ry + 38); c.textAlign = "left";
+  const g1 = c.createRadialGradient(140, 120, 0, 140, 120, 820); g1.addColorStop(0, shAl(c, acc, .36)); g1.addColorStop(1, shAl(c, acc, 0)); c.fillStyle = g1; c.fillRect(0, 0, W, H);
+  const g2 = c.createRadialGradient(W - 80, H - 200, 0, W - 80, H - 200, 760); g2.addColorStop(0, shAl(c, acc2, .28)); g2.addColorStop(1, shAl(c, acc2, 0)); c.fillStyle = g2; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = .045; c.fillStyle = ink; for (let x = -H; x < W; x += 46) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x + 22 + H, H); c.lineTo(x + H, H); c.fill(); } c.restore();
+  c.save(); for (let i = 0; i < 6000; i++) { c.globalAlpha = Math.random() * .06; c.fillStyle = Math.random() < .5 ? "#000" : "#fff"; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.restore();
+  c.strokeStyle = acc; c.lineWidth = 6; shRR(c, 26, 26, W - 52, H - 52, 34); c.stroke();
+  // topo: logo e data
+  const logo = await shSvgImg(D.logo); if (logo) { const r = logo.height / logo.width || .48, lw = Math.min(360, 170 / r); c.drawImage(logo, X, 52, lw, lw * r); }
+  tx(new Date().toLocaleDateString("pt-BR"), W - X, 112, `800 28px ${body}`, ink, "right"); if (D.mode) { c.font = `700 24px ${body}`; tx(shClip(c, D.mode, 420), W - X, 148, `700 24px ${body}`, ink, "right", .75); }
+  // campeão
+  const av = await shSvgImg(D.winner.av), hy = 246;
+  if (D.trophy !== 0) shTrophy(c, X + 104, hy, 1.62);
+  c.save(); c.beginPath(); c.arc(X + 104, hy + 92, 60, 0, Math.PI * 2); c.fillStyle = "#fffbea"; c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 18; c.fill(); c.shadowBlur = 0; c.lineWidth = 6; c.strokeStyle = D.trophy === 0 ? acc : "#c8901a"; c.stroke(); c.clip(); if (av) c.drawImage(av, X + 52, hy + 40, 104, 104); c.restore();
+  const nx = X + 244, nw = W - X - nx, kick = (D.kick || "Campeão").toUpperCase(); c.font = `800 24px ${body}`; const kw = c.measureText(kick).width + 36;
+  c.fillStyle = acc; shRR(c, nx, hy + 4, kw, 42, 21); c.fill(); tx(kick, nx + 18, hy + 34, `800 24px ${body}`, onAcc);
+  const nm = D.winner.name.toUpperCase(), ns = shFit(c, nm, disp, 104, nw); c.font = `400 ${ns}px ${disp}`; tx(shClip(c, nm, nw), nx, hy + 152, `400 ${ns}px ${disp}`, ink);
+  c.font = `600 28px ${body}`; c.fillStyle = ink; c.textAlign = "left"; c.globalAlpha = .88; shWrap(c, D.reason || "", nx, hy + 200, nw, 36, 2); c.globalAlpha = 1;
+  // classificação: linhas com barra até 6 pessoas; duas colunas quando a sala é grande
+  const all = D.rows || [], big = all.length > 6 || D.two, y = 508, foot = H - 122;
+  const cols = big ? 2 : 1, per = Math.ceil(all.length / cols), roomy = all.length <= 4 && !big, rh = big ? Math.min(56, Math.floor(400 / per)) : roomy ? 66 : all.length > 5 ? 50 : 56, ph = 62 + per * rh + 12;
+  panel(X, y, IW, ph, D.unit ? D.head || "Classificação · " + D.unit : "Classificação");
+  const mx = Math.max(1, ...all.map(r => +r.v || 0));
+  for (let i = 0; i < all.length; i++) {
+    const r = all[i], col = Math.floor(i / per), cw = IW / cols, x0 = X + col * cw, ry = y + 58 + (i % per) * rh, cy = ry + rh / 2, isz = Math.min(rh - 8, 50), x1 = x0 + cw - 28;
+    if (!D.nopos) tx(String(i + 1), x0 + 46, cy + 12, `400 ${big ? 28 : 36}px ${disp}`, i === 0 ? (light ? ink : acc) : ink, "center");
+    const ax = x0 + (D.nopos ? 26 : 72), im = await shSvgImg(r.av); if (im) c.drawImage(im, ax, cy - isz / 2, isz, isz);
+    const lb = r.label != null ? String(r.label) : String(r.v), lf = `400 ${big ? 24 : 32}px ${disp}`; c.font = lf; const lw = c.measureText(lb).width;
+    if (big) { c.fillStyle = shAl(c, r.color || acc, .24); shRR(c, x1 - lw - 20, cy - 19, lw + 32, 38, 19); c.fill(); tx(lb, x1 - 4, cy + 9, lf, ink, "right"); }
+    else tx(lb, x1, cy + 12, lf, ink, "right");
+    const nmx = ax + isz + 14, bw = big ? 0 : 240, bx = x1 - Math.max(lw, 120) - 24 - bw; c.font = `700 ${big ? 24 : 29}px ${body}`;
+    tx(shClip(c, r.name, (big ? x1 - lw - 30 : bx - 16) - nmx), nmx, cy + 10, `700 ${big ? 24 : 29}px ${body}`, ink);
+    if (!big) { c.fillStyle = T.soft; shRR(c, bx, cy - 10, bw, 20, 10); c.fill(); c.fillStyle = r.color || acc; shRR(c, bx, cy - 10, Math.max(20, bw * Math.max(0, +r.v || 0) / mx), 20, 10); c.fill(); }
   }
-  // gráfico da partida, ocupando o espaço que sobra
-  const top = y + 70 + rows.length * 66 + 28, bot = H - 120, tl = D.tl;
-  if (tl && tl.length > 1 && bot - top > 170 && typeof S !== "undefined" && S) {
-    c.fillStyle = light ? "rgba(255,255,255,.75)" : "rgba(0,0,0,.35)"; shRR(c, 80, top, W - 160, bot - top, 26); c.fill();
-    c.textAlign = "left"; c.font = `800 22px ${body}`; c.fillStyle = acc; c.fillText("COMO FOI A PARTIDA", 116, top + 44);
-    const L = 120, R = W - 120, T = top + 70, B = bot - 36, n = tl.length; let m2 = 1; tl.forEach(r => Object.values(r).forEach(v => m2 = Math.max(m2, v || 0)));
-    c.strokeStyle = light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)"; c.lineWidth = 2; for (let k = 0; k <= 3; k++) { const yy = T + (B - T) * k / 3; c.beginPath(); c.moveTo(L, yy); c.lineTo(R, yy); c.stroke(); }
-    S.players.forEach(p => { if (!tl.some(r => r[p.pid] != null)) return; c.strokeStyle = p.color; c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); tl.forEach((r, i) => { const xx = L + (R - L) * i / (n - 1), yy = B - (B - T) * (r[p.pid] || 0) / m2; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }); c.stroke(); const lx = R, ly = B - (B - T) * (tl[n - 1][p.pid] || 0) / m2; c.fillStyle = p.color; c.beginPath(); c.arc(lx, ly, 9, 0, Math.PI * 2); c.fill(); });
-    c.font = `600 20px ${body}`; c.fillStyle = ink; c.globalAlpha = .6; c.textAlign = "center"; c.fillText(`${n} rodadas`, W / 2, bot - 8); c.globalAlpha = 1;
+  // painel do jogo à esquerda, prêmios à direita
+  const top = y + ph + 20, h = foot - top; let aw = (D.awards || []).slice(0, Math.max(1, Math.floor((h - 56) / 84)));
+  const tl = D.tl && D.tl.length > 1 && D.tl.some(r => Object.values(r).some(v => v > 0)) ? D.tl : null, art = D.art || (tl ? { t: "Como foi a partida", draw: (c, b, T) => shLine(c, b, T, tl) } : null);
+  if (h > 150) {
+    const aW = art && aw.length ? 390 : IW, gW = aw.length ? IW - aW - 20 : IW;
+    if (art) { panel(X, top, gW, h, art.t); c.save(); try { await art.draw(c, { x: X + 28, y: top + 60, w: gW - 56, h: h - 84 }, T); } catch (e) { console.warn("painel da imagem", e); } c.restore(); c.globalAlpha = 1; }
+    if (aw.length) {
+      const ax = X + IW - aW; panel(ax, top, aW, h, "Prêmios da partida"); const sh = Math.min(104, (h - 64) / aw.length);
+      aw.forEach((a, i) => { const ay = top + 58 + i * sh + (sh - 76) / 2; tx(a.ic, ax + 28, ay + 48, `42px ${body}`, ink); c.font = `800 18px ${body}`; tx(shClip(c, a.t.toUpperCase(), aW - 118), ax + 92, ay + 18, `800 18px ${body}`, ink, "left", .72); c.font = `400 30px ${disp}`; tx(shClip(c, a.who, aW - 118), ax + 92, ay + 49, `400 30px ${disp}`, ink); let ws = 18; do { c.font = `600 ${ws}px ${body}`; } while (c.measureText(a.why || "").width > aW - 118 && ws-- > 15); ws = Math.max(15, ws); c.font = `600 ${ws}px ${body}`; tx(shClip(c, a.why || "", aW - 118), ax + 92, ay + 73, `600 ${ws}px ${body}`, ink, "left", .8); });
+    }
   }
-  // rodapé
-  c.textAlign = "center"; c.font = `700 26px ${body}`; c.fillStyle = ink; c.globalAlpha = .75; c.fillText("Jogue com os amigos: " + location.host, W / 2, H - 70); c.globalAlpha = 1;
-  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return;
-  const name = (D.file || "resultado") + ".png", url = URL.createObjectURL(blob);
-  SHOW.card = { blob, name, title: D.title || "Resultado", text: `${D.winner.name} venceu! ${D.reason || ""}`.trim() };
-  const canShare = navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: "image/png" })] });
+  // rodapé: convite com o endereço do jogo
+  c.fillStyle = acc; shRR(c, X, H - 104, IW, 58, 29); c.fill(); c.font = `800 27px ${body}`; tx(shClip(c, "Bora jogar? " + location.host, IW - 60), W / 2, H - 66, `800 27px ${body}`, onAcc, "center");
+  let blob = null; try { blob = await new Promise(r => cv.toBlob(r, "image/png")); } catch (e) { } if (!blob) { if (typeof toast === "function") toast("Não deu para gerar a imagem."); return; }
+  shShow(blob, (D.file || "resultado") + ".png", D.title || "Resultado", `🏆 ${D.title}: ${D.line || D.winner.name + " venceu!"}\nBora jogar? ${location.origin}`);
+}
+// mostra a imagem pronta. No celular abre a lista de apps (WhatsApp); no computador copia para colar na conversa
+function shShow(blob, name, title, text) {
+  SHOW.card = { blob, name, title, text }; const url = URL.createObjectURL(blob), mob = matchMedia("(pointer:coarse)").matches;
+  let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: "image/png" })] })); } catch (e) { }
+  const cp = !mob && !!(navigator.clipboard && window.ClipboardItem), go = can && (mob || !cp);
   const old = document.querySelector(".sharem"); if (old) old.remove();
-  const m = document.createElement("div"); m.className = "sharem"; m.innerHTML = `<div class="sharebox"><img src="${url}" alt="Resultado"><div class="row">${canShare ? `<button class="btn gold big" data-a="sharego">Compartilhar</button>` : ""}<button class="btn ${canShare ? "" : "gold big"}" data-a="sharedl">Baixar a imagem</button><button class="btn ghost" data-a="shareclose">Fechar</button></div></div>`;
+  const m = document.createElement("div"); m.className = "sharem"; m.innerHTML = `<div class="sharebox"><img src="${url}" alt="Imagem do resultado"><div class="row">${go ? `<button class="btn big shwa" data-a="sharego">Mandar no WhatsApp</button>` : cp ? `<button class="btn big shwa" data-a="sharecopy">Copiar a imagem</button>` : ""}<button class="btn ${go || cp ? "" : "big shwa"}" data-a="sharedl">Baixar</button><button class="btn ghost" data-a="shareclose">Fechar</button></div><p class="shhint" role="status">${go ? "Escolha o WhatsApp na lista e depois o grupo." : cp ? "Depois é só colar na conversa do WhatsApp com Ctrl+V." : "Baixe a imagem e mande no grupo."}</p></div>`;
   m.addEventListener("click", ev => { if (ev.target === m) m.remove(); }); document.body.appendChild(m);
 }
+async function shCopy(b) {
+  const h = document.querySelector(".sharem .shhint");
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": SHOW.card.blob })]); b.textContent = "Copiada!"; if (h) h.textContent = "Agora abra o WhatsApp e cole na conversa com Ctrl+V."; }
+  catch (e) { if (h) h.textContent = "O navegador não deixou copiar. Use o botão Baixar."; }
+}
+// gráfico de linhas da partida
+function shLine(c, b, T, tl) {
+  const n = tl.length, R = b.x + b.w - 12, B = b.y + b.h - 10; let m = 1; tl.forEach(r => Object.values(r).forEach(v => m = Math.max(m, v || 0)));
+  c.strokeStyle = T.soft; c.lineWidth = 2; for (let k = 0; k <= 3; k++) { const y = b.y + (B - b.y) * k / 3; c.beginPath(); c.moveTo(b.x, y); c.lineTo(R, y); c.stroke(); }
+  const Y = v => B - (B - b.y) * Math.max(0, v || 0) / m;
+  S.players.forEach(p => { if (!tl.some(r => r[p.pid] != null)) return; c.strokeStyle = c.fillStyle = p.color; c.lineWidth = 6; c.lineJoin = c.lineCap = "round"; c.beginPath(); tl.forEach((r, i) => { const x = b.x + (R - b.x) * i / (n - 1); i ? c.lineTo(x, Y(r[p.pid])) : c.moveTo(x, Y(r[p.pid])); }); c.stroke(); c.beginPath(); c.arc(R, Y(tl[n - 1][p.pid]), 10, 0, Math.PI * 2); c.fill(); });
+}
+function shAwards() { try { return (typeof awardsData === "function" ? awardsData() : []).map(a => ({ ic: a.ic, t: a.t, why: a.why, who: (S.players.find(p => p.pid === a.pid) || {}).name })).filter(a => a.who); } catch (e) { return []; } }
 function shAl(c, col, a) { c.fillStyle = "#000"; c.fillStyle = col; const v = c.fillStyle; if (v[0] === "#") { const n = parseInt(v.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; } return v.replace(/rgba?\(([^)]*?)(,\s*[\d.]+)?\)/, (m, x) => `rgba(${x.split(",").slice(0, 3).join(",")},${a})`); }
 function shRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function shFit(c, t, f, max, w) { let s = max; c.font = `400 ${s}px ${f}`; while (s > 40 && c.measureText(t).width > w) { s -= 4; c.font = `400 ${s}px ${f}`; } return s; }
@@ -1157,7 +1230,15 @@ function shTrophy(c, x, y, s) {
 
 /* ==== TUTO START ==== */
 const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "[data-a=\"rules\"]", "small": ".icb", "steps": [{"i": "🗺️", "t": "O War do futebol", "d": "Cada amigo comanda um clube de verdade, e o mapa do Brasil é o campo de batalha. De 2 a 16 clubes."}, {"i": "🛡️", "t": "Escolha o seu clube", "d": "Na sala, escolha um dos 40 clubes das Séries A e B. A sua <b>sede</b> fica no estado do clube."}, {"i": "💰", "t": "Renda e mercado", "d": "Toda rodada cada clube recebe a renda dos seus estados. Use para contratar no seu mercado, que tem até uma estrela internacional ⭐."}, {"i": "⚔️", "t": "Ataque um vizinho", "d": "Na sua vez, ataque um estado de rival que faça fronteira com o seu. A batalha é uma <b>partida simulada</b> entre os titulares."}, {"i": "👑", "t": "Domine o Brasil", "d": "Conquiste estados e tome as sedes dos rivais. Quem dominar o mapa vence."}]};
-/* ==== TUTORIAL RÁPIDO (aparece na primeira visita; botão "Tutorial" para ver de novo) ==== */
+// dicas da primeira partida: aparece a primeira que ainda não foi vista e cuja condição vale agora
+const TUTO_TIPS = [
+  { k: "club", w: S => S.phase === "lobby", t: "Escolha o seu clube: a sua <b>sede</b> fica no estado dele. Clube no meio do mapa ataca mais e é mais atacado." },
+  { k: "atk", w: (S, me) => S.phase === "game" && S.g.step === "turn" && S.g.turn === me, t: "Sua vez: toque num <b>estado de contorno amarelo</b> para atacar, ou contrate no mercado antes. Quem ataca cansa." },
+  { k: "plan", w: (S, me) => S.phase === "game" && S.g.step === "plan" && S.g.match && [S.g.match.a, S.g.match.d, S.g.match.atk, S.g.match.def].includes(me), t: "Escolha o estilo em segredo: <b>pressão vence posse, posse vence contra-ataque, contra-ataque vence pressão</b>." },
+  { k: "half", w: S => S.phase === "game" && S.g.step === "half", t: "Intervalo! Quem está jogando pode trocar o estilo e fazer até <b>3 substituições</b>. Tire quem está cansado." },
+  { k: "obj", w: (S, me) => S.phase === "game" && S.g.step === "turn" && S.g.turn !== me, t: "Enquanto espera, confira o seu <b>objetivo</b> e o elenco dos vizinhos: dá para planejar o próximo ataque." }
+];
+/* ==== TUTORIAL RÁPIDO (abre pelo botão "Tutorial") ==== */
 (function () {
   const C = TUTO_CFG; let i = 0, el = null;
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -1181,15 +1262,26 @@ const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "
   document.addEventListener("click", ev => {
     const t = ev.target.closest && ev.target.closest("[data-tu]");
     if (t) { ev.preventDefault(); ev.stopPropagation(); const a = t.dataset.tu;
-      if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
+      if (a === "tipok" || a === "tipoff") { if (a === "tipoff") LS.set(C.key + "_fim", "1"); else done(cur); cur = null; const b = t.closest(".tipbar"); if (b) b.remove(); return; } if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
     if (el && el.style.display !== "none" && ev.target === el) close();
   }, true);
   document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
   // botão "Tutorial" ao lado do botão de regras
   const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
   new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
-  const home = () => { try { return typeof S === "undefined" || !S || S.phase === "lobby"; } catch (e) { return true; } };
-  window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
+  window.addEventListener("load", mark); // o tutorial só abre pelo botão; quem está começando recebe dicas durante a primeira partida
+  if (LS.get(C.key) && !LS.get(C.key + "_v2")) LS.set(C.key + "_fim", "1"); // já conhecia o jogo antes das dicas existirem
+  LS.set(C.key + "_v2", "1");
+  let cur = null, curAt = 0; const seen = () => { try { return JSON.parse(LS.get(C.key + "_d") || "[]"); } catch (e) { return []; } }, done = k => { const s = seen(); if (k && !s.includes(k)) LS.set(C.key + "_d", JSON.stringify(s.concat(k))); };
+  window.tipBar = () => {
+    if (LS.get(C.key + "_fim") || typeof S === "undefined" || !S || /[?&]embed/.test(location.search)) return "";
+    if (/^(final|done|dmend)$/.test(S.phase)) { if (seen().length) LS.set(C.key + "_fim", "1"); return ""; } // acabou a primeira partida
+    const sn = seen(), t = TUTO_TIPS.find(x => { try { return !sn.includes(x.k) && x.w(S, MYPID); } catch (e) { return false; } });
+    if (cur && (!t || t.k !== cur) && Date.now() - curAt > 4000) done(cur);
+    if (!t) { cur = null; return ""; }
+    if (t.k !== cur) { cur = t.k; curAt = Date.now(); }
+    return `<aside class="tipbar" aria-label="Dica da primeira partida"><span class="tipi">💡</span><p>${t.t}</p><button data-tu="tipok" type="button">Entendi</button><button data-tu="tipoff" type="button" class="off">Sem dicas</button></aside>`;
+  };
 })();
 /* ==== TUTO END ==== */
 /* EMO START · troca emojis por ícones desenhados (mesmo traço dos ícones do jogo); bandeiras viram imagem */
@@ -1207,7 +1299,7 @@ const TUTO_CFG = {"key": "tuto1_guerra", "name": "Guerra de Clubes", "anchor": "
     return w;
   }
   function fix(root) {
-    if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
+    if (!root || root.nodeType !== 1 && root.nodeType !== 3 || root.nodeType === 3 && !root.parentNode) return;
     const tw = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, { acceptNode: n => { RE.lastIndex = 0; if (!RE.test(n.nodeValue)) return NodeFilter.FILTER_REJECT; const el = n.parentElement; return !el || el.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     const list = []; while (tw.nextNode()) list.push(tw.currentNode);
     for (const n of list) {
