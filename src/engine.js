@@ -1,8 +1,8 @@
 /* ===== Guerra de Clubes: regras (roda no servidor) ===== */
-const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1, dur: 12, emb: 1 };
+const DEF = { win: "obj", tTurn: 45, bal: 1, ally: 1, fin: 1, ev: 1, emb: 1, mapa: "sede" }; // mapa: "sede" (cada um só com a sede, o resto se conquista) ou "div" (dividido, como no War)
 const MAX_PLAYERS = 16;
 const COLORS = ["#f7c948", "#3fa9f5", "#ff4d61", "#19c37d", "#a98bff", "#ff8a3d", "#2fe0c0", "#ff9ecb", "#ffffff", "#8d99ae", "#1e6bd6", "#9be15d", "#e056fd", "#ffd6a5", "#b5651d", "#00bbf9"];
-const ORDER_MS = 4800, H1_MS = 9400, H2_MS = 9800, PLAN_MS = 15000, HALF_MS = 25000, MAX_SUB = 3, SQ_MIN = 14, SQ_MAX = 30;
+const ORDER_MS = 4800, H1_MS = 9400, H2_MS = 9800, PLAN_MS = 15000, HALF_MS = 25000, MAX_SUB = 3, LOC_MPM = 90, LOC_PLAN = 12000, LOC_HALF = 15000, SEDE_R = 32, TREGUA = 3, SQ_MIN = 14, SQ_MAX = 30;
 const UFI = {}; UFS.forEach((u, i) => UFI[u[0]] = i);
 const POSW = { ATA: 5, SA: 4.5, PE: 4, PD: 4, MEI: 2.6, MC: 2, VOL: 1, LE: .7, LD: .7, ZAG: .6, GOL: 0 };
 const DEFP = ["ZAG", "LD", "LE"];
@@ -13,7 +13,7 @@ function rnd(n) { return Math.floor(Math.random() * n); }
 function pick(a) { return a[rnd(a.length)]; }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function cleanTxt(s, n) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n); }
-function P(S, pid) { return S.players.find(p => p.pid === pid); }
+function P(S, pid) { return S.players.find(p => p.pid === pid) || (S.g && S.g.loc && S.g.loc[pid]) || undefined; } // "uf:AC" é o time local do Acre
 function isOn(S, pid) { return !S.on || S.on[pid] !== 0; }
 function addLog(S, txt, t) { S.log.push({ txt, t: t || 0 }); if (S.log.length > 60) S.log.splice(0, S.log.length - 60); }
 function fx(S, o, t) { S.fxN = (S.fxN || 0) + 1; S.fxl = (S.fxl || []).concat([Object.assign({ id: S.fxN, t }, o)]).slice(-8); }
@@ -21,7 +21,8 @@ function alive(S) { return S.players.filter(p => !p.out); }
 function owned(S, pid) { return Object.keys(S.g.own).filter(u => S.g.own[u] === pid); }
 function eff(x) { return x.ovr - 3 * (x.fat || 0); }
 function price(o) { return Math.round(10 + Math.pow(Math.max(0, o - 62), 2) * 0.5); }
-function clubOf(p) { return CLUBES[p.club] || CLUBES[0]; }
+function clubOf(p) { return TODOS[p.club] || TODOS[0]; }
+function semDono(S) { return S.g.loc ? Object.keys(S.g.own).filter(u => !S.g.own[u]) : []; }
 
 function newGame(code, pid, name) {
   const S = { code, owner: pid, hostPid: pid, phase: "lobby", settings: JSON.parse(JSON.stringify(DEF)), players: [], chat: [], log: [], on: {}, seqs: {}, g: null, win: null, fxl: [], fxN: 0 };
@@ -48,14 +49,23 @@ function bfsFree(start, taken) {
   while (q.length) { const u = q.shift(); if (!taken.has(u)) return u; ADJ[u].forEach(v => { if (!seen.has(v)) { seen.add(v); q.push(v); } }); }
   return UFS.map(u => u[0]).find(u => !taken.has(u));
 }
+function tregua(S) { return !!S.g.loc && S.g.round <= TREGUA; } // nas primeiras rodadas ninguém ataca sede: todo mundo consegue sair de casa
 function attackable(S, pid) {
   const mine = owned(S, pid), out = new Set();
-  mine.forEach(u => ADJ[u].forEach(v => { const o = S.g.own[v]; if (o && o !== pid) out.add(v); }));
+  mine.forEach(u => ADJ[u].forEach(v => { const o = S.g.own[v]; if (o ? o !== pid && !(tregua(S) && P(S, o).sede === v) : S.g.loc) out.add(v); }));
+  if (S.g.extra && S.g.atk) { const v = S.g.atk[pid], D = v && S.g.own[v] && P(S, S.g.own[v]); if (D && D.sede === v) out.delete(v); } // a mesma sede não leva dois ataques na mesma vez
+  if (semDono(S).length && ![...out].some(v => !S.g.own[v])) voo(S, mine).forEach(v => out.add(v));
   return [...out];
+}
+function voo(S, mine) { // voo fretado: quem ficou cercado pode atacar os estados sem dono mais próximos
+  const seen = new Set(mine); let q = mine.slice();
+  while (q.length) { const nx = []; q.forEach(u => ADJ[u].forEach(v => { if (!seen.has(v)) { seen.add(v); nx.push(v); } })); const L = nx.filter(v => !S.g.own[v]); if (L.length) return L; q = nx; }
+  return [];
 }
 function income(S, pid) {
   const mine = new Set(owned(S, pid)); let v = 0;
   mine.forEach(u => v += UFS[UFI[u]][5]);
+  if (S.g.loc) { const p = P(S, pid); if (mine.has(p.sede)) v += SEDE_R - UFS[UFI[p.sede]][5]; } // a sede rende igual para todos, senão quem sai de um estado rico dispara
   return { v, regs: [] }; // sem bônus por região
 }
 
@@ -64,6 +74,12 @@ function cntN(S) { const n = S.players.length; return n <= 3 ? 18 : n <= 5 ? 15 
 function objDone(S, p) {
   const O = new Set(owned(S, p.pid)), all = r => REGIONS[r][1].every(u => O.has(u)), o = p.obj;
   if (!o) return false;
+  if (o.m2) { // objetivos do modo "só a sede"
+    const d = OBJS2.find(x => x.id === o.id), k = (d.ufs || []).filter(u => O.has(u)).length;
+    if (o.id === "cnt") return O.size >= o.N;
+    if (o.id === "big") return k >= 3 && O.size >= o.N;
+    if (o.id !== "kill") return k >= o.N;
+  }
   if (o.id === "ne") return all("NE") && O.size >= 12;
   if (o.id === "ses") return all("SE") && all("S");
   if (o.id === "nco") return all("N") && all("CO");
@@ -72,25 +88,37 @@ function objDone(S, p) {
   if (o.id === "kill") { const T = P(S, o.target); if (T && T.out) return T.outBy === p.pid || O.size >= o.N; return false; }
   return false;
 }
-function objText(S, o) { if (!o) return ""; const base = OBJS.find(x => x.id === o.id).n; return base.replace("{N}", o.N).replace("{R}", o.target ? (clubOf(P(S, o.target) || {}).n || "rival") : ""); }
+function metas(S) { const n = S.players.length, i = n <= 2 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4; return { cnt: [14, 12, 11, 10, 8][i], kill: [14, 12, 11, 10, 8][i], ne: [8, 8, 7, 7, 5][i], ses: [6, 6, 5, 5, 4][i], nco: [10, 9, 8, 8, 6][i], big: [11, 10, 9, 8, 7][i] }; }
+function objText(S, o) { if (!o) return ""; const base = (o.m2 ? OBJS2 : OBJS).find(x => x.id === o.id).n; return base.replace("{N}", o.N).replace("{R}", o.target ? (clubOf(P(S, o.target) || {}).n || "rival") : ""); }
 
 /* ---------- início ---------- */
 function start(S, t) {
   const st = S.settings, order = shuffle(S.players.map(p => p.pid)), taken = new Set(), own = {};
+  // sedes: quem divide estado com outro jogador disputa num sorteio quem fica com a sede de verdade
+  shuffle(S.players.slice()).forEach(p => { const C = clubOf(p); p.sede = bfsFree(C.uf, taken); taken.add(p.sede); own[p.sede] = p.pid; p.home = C.uf; });
+  const rest = shuffle(UFS.map(u => u[0]).filter(u => !taken.has(u))), usedC = new Set(S.players.map(p => p.club)); let loc = null;
+  if (st.mapa !== "div") { // cada estado sem dono é defendido por um clube de lá (um dos mais fortes que ninguém escolheu)
+    loc = {}; const avg = c => c.sq.map(x => x[2]).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11;
+    rest.forEach(u => {
+      own[u] = null;
+      const L = TODOS.map((c, i) => ({ c, i })).filter(x => x.c.uf === u && !usedC.has(x.i)).sort((a, b) => avg(b.c) - avg(a.c)), x = pick(L.slice(0, Math.ceil(L.length / 2))), m = avg(x.c);
+      const up = Math.round((74.5 - m) * (st.bal === 0 ? 0.3 : 0.5)); // aproxima do nível dos jogadores: os fracos seguem fracos, sem virar goleada certa
+      const T = { pid: "uf:" + u, loc: 1, club: x.i, up, color: "#8d9bb4", name: "time local", uf: u }; usedC.add(x.i);
+      T.str = Math.round(strength(lineup(locSquad(T))) * 10) / 10; loc[T.pid] = T;
+    });
+  } else rest.forEach((u, i) => own[u] = order[i % order.length]); // resto do mapa dividido como no War
+  const libres = CLUBES.map((c, i) => i).filter(i => !loc || !usedC.has(i) || S.players.some(p => p.club === i)); // times locais ficam com o próprio elenco
   // sorteio de elencos: todos os jogadores de todos os clubes num pote só, separados por posição
   let RPOOL = null;
   if (st.bal === 2) {
     RPOOL = { _all: [], _used: new Set() };
-    CLUBES.forEach(c => c.sq.forEach((x, j) => { const y = [x[0], x[1], x[2], x[3], c.s]; y.k = c.s + j; (RPOOL[x[1]] = RPOOL[x[1]] || []).push(y); }));
+    libres.map(i => CLUBES[i]).forEach(c => c.sq.forEach((x, j) => { const y = [x[0], x[1], x[2], x[3], c.s]; y.k = c.s + j; (RPOOL[x[1]] = RPOOL[x[1]] || []).push(y); }));
     Object.keys(RPOOL).forEach(k => { if (Array.isArray(RPOOL[k]) && k !== "_all") shuffle(RPOOL[k]); });
     RPOOL._all = shuffle(Object.keys(RPOOL).filter(k => Array.isArray(RPOOL[k]) && k !== "_all").reduce((a, k) => a.concat(RPOOL[k]), []));
   }
-  // sedes
-  // quem divide estado com outro jogador: um sorteio decide quem fica com a sede de verdade
-  shuffle(S.players.slice()).forEach(p => {
+  S.players.forEach(p => {
     const C = clubOf(p); p.out = false; p.outBy = null; p.hp = SEDE_HP; p.hpHit = 0; p.money = 60; p.wins = 0; p.losses = 0; p.draws = 0; p.picks = 0; p.trai = 0;
-    p.sede = bfsFree(C.uf, taken); taken.add(p.sede); own[p.sede] = p.pid; p.home = C.uf;
-    if (p.sede !== C.uf) { p.money += 25; p.exile = 1; }
+    delete p.exile; if (p.sede !== C.uf) { p.money += 25; p.exile = 1; }
     if (st.bal === 2) { // elenco sorteado: mesmas posições do clube, jogadores tirados de todos os clubes
       const draw = pos => { for (const L of [RPOOL[pos] || [], RPOOL._all]) while (L.length) { const y = L.pop(); if (!RPOOL._used.has(y.k)) { RPOOL._used.add(y.k); return y; } } return null; };
       p.sq = C.sq.map(x => { const y = draw(x[1]); return y ? mk(y[0], y[1], y[2], y[3], y[4]) : mk(x[0], x[1], x[2], x[3], C.s); });
@@ -98,28 +126,27 @@ function start(S, t) {
     if (st.bal === 1) { const d = (74.5 - top11avg(p.sq)) * 0.7; p.sq.forEach(x => x.ovr = Math.max(48, Math.min(94, Math.round(x.ovr + d)))); }
     fillSquad(S, p);
   });
-  // resto do mapa dividido como no War
-  const rest = shuffle(UFS.map(u => u[0]).filter(u => !taken.has(u)));
-  rest.forEach((u, i) => own[u] = order[i % order.length]);
   // agentes livres: jogadores dos clubes que ninguém escolheu
-  const usedC = new Set(S.players.map(p => p.club)), pool = [];
-  if (RPOOL) CLUBES.forEach(c => c.sq.forEach((x, j) => { if (!RPOOL._used.has(c.s + j)) pool.push([x[0], x[1], x[2], x[3], c.s]); }));
+  const pool = [];
+  if (RPOOL) libres.map(i => CLUBES[i]).forEach(c => c.sq.forEach((x, j) => { if (!RPOOL._used.has(c.s + j)) pool.push([x[0], x[1], x[2], x[3], c.s]); }));
   else CLUBES.forEach((c, i) => { if (!usedC.has(i)) c.sq.forEach(x => pool.push([x[0], x[1], x[2], x[3], c.s])); });
   S.g = { own, order: [], turnI: -1, turn: null, round: 0, step: "order", dl: 0, pool: shuffle(pool), market: [], match: null, pickS: null, hist: [], atk: {}, allies: [], offers: {} };
+  if (loc) S.g.loc = loc;
   // objetivos secretos (que ainda não estejam cumpridos)
   if (st.win === "obj") S.players.forEach(p => {
     for (let k = 0; k < 30; k++) {
-      const o = pick(OBJS), others = S.players.filter(x => x.pid !== p.pid); const ob = { id: o.id, N: cntN(S) };
-      if (o.id === "kill") { if (!others.length) continue; ob.target = pick(others).pid; }
+      const o = pick(loc ? OBJS2 : OBJS), others = S.players.filter(x => x.pid !== p.pid); const ob = loc ? { id: o.id, N: metas(S)[o.id], m2: 1 } : { id: o.id, N: cntN(S) };
+      if (o.id === "kill") { if (!others.length || loc && others.length < 2) continue; ob.target = pick(others).pid; }
       p.obj = ob; if (!objDone(S, p)) break;
     }
   });
-  addLog(S, "Começou a Guerra de Clubes! O mapa foi dividido.", t);
+  addLog(S, loc ? "Começou a Guerra de Clubes! Cada um sai da própria sede; os outros estados têm time para defender." : "Começou a Guerra de Clubes! O mapa foi dividido.", t);
   newRound(S, t);
 }
+function locSquad(T) { const C = clubOf(T); return C.sq.map(x => mk(x[0], x[1], x[2] + T.up, x[3], C.s)); } // só vira elenco na hora do jogo
 function refreshMarket(S) {
   // cada clube tem o seu mercado: 3 agentes livres + 1 estrela internacional
-  const G = S.g; G.market = []; G.mk = {};
+  const G = S.g; Object.values(G.mk || {}).forEach(L => L.forEach(x => { if (!x.star) G.pool.push([x.n, x.pos, x.ovr, x.age, x.from]); })); G.market = []; G.mk = {}; // quem ninguém contratou volta para o fim da fila
   alive(S).forEach(p => {
     const L = [];
     for (let i = 0; i < 3 && G.pool.length; i++) { const x = G.pool.splice(rnd(Math.min(G.pool.length, 60)), 1)[0]; const o = mk(x[0], x[1], x[2], x[3], x[4]); o.price = price(o.ovr); L.push(o); }
@@ -128,13 +155,12 @@ function refreshMarket(S) {
   });
 }
 function newRound(S, t) {
-  if (S.settings.dur && S.g.round >= S.settings.dur) return finish(S, rankAll(S)[0].pid, `Fim da guerra: mais estados no mapa depois de ${S.settings.dur} rodadas`, t);
   const G = S.g; tlSnap(S, G, p => p.out ? 0 : owned(S, p.pid).length); G.round++;
   G.allies = (G.allies || []).filter(x => x.until >= G.round && !P(S, x.a).out && !P(S, x.b).out); // alianças vencidas acabam
-  const inc = [];
+  const inc = [], rec = semDono(S).length ? 2 : 1; // com dois ataques por rodada, o elenco também descansa em dobro
   alive(S).forEach(p => {
     const I = income(S, p.pid); p.money += I.v; inc.push({ pid: p.pid, v: I.v, regs: I.regs });
-    p.sq.forEach(x => { x.fat = Math.max(0, (x.fat || 0) - 1); if (x.inj) x.inj--; });
+    p.sq.forEach(x => { x.fat = Math.max(0, (x.fat || 0) - rec); if (x.inj) x.inj--; });
     // celeiro de craques: chance de revelar um jovem
     owned(S, p.pid).filter(u => UFS[UFI[u]][7]).forEach(u => { if (Math.random() < 0.18 && p.sq.length < SQ_MAX) { const y = youth(S, 63); y.from = "Base (" + u + ")"; p.sq.push(y); fx(S, { k: "youth", pid: p.pid, n: y.n, ovr: y.ovr, uf: u }, t); } });
   });
@@ -171,7 +197,7 @@ function nextTurn(S, t) {
     G.turnI++;
     if (G.turnI >= G.order.length) return newRound(S, t);
     const p = P(S, G.order[G.turnI]); if (!p || p.out) continue;
-    G.turn = p.pid; G.step = "turn"; G.extra = 0; G.match = null; G.pickS = null; G.dl = t + S.settings.tTurn * 1000; return;
+    G.turn = p.pid; G.step = "turn"; G.extra = 0; G.dois = semDono(S).length ? 1 : 0; G.match = null; G.pickS = null; G.dl = t + S.settings.tTurn * 1000; return;
   }
 }
 
@@ -232,12 +258,13 @@ function playHalf(M, h) {
   }
 }
 function simulate(A, D, uf, opt) { const M = simInit(A, D, uf, opt); playHalf(M, 1); playHalf(M, 2); return M; } // jogo direto, sem decisões (Copa do Brasil)
-function openMatch(S, M, t) { const G = S.g; G.match = M; M.pl = {}; G.step = "plan"; G.skip = null; G.dl = t + PLAN_MS; }
+function openMatch(S, M, t) { const G = S.g; G.match = M; M.pl = {}; G.step = "plan"; G.skip = null; G.dl = t + (M.loc ? LOC_PLAN : PLAN_MS); }
 function runHalf(S, h, t) { // fecha as escolhas e a bola rola
   const G = S.g, M = G.match;
-  [M.a, M.d].forEach((pid, k) => { M.sty[k] = M.pl[pid] || M.sty[k] || pick(STYLES); });
+  [M.a, M.d].forEach((pid, k) => { M.sty[k] = M.pl[pid] || (k && M.loc ? pick(STYLES) : M.sty[k] || pick(STYLES)); }); // o time local pode mudar de estilo no intervalo
   M.pl = {}; playHalf(M, h); G.skip = null; G.step = "match";
-  if (h === 1) { M.t = t; G.dl = t + H1_MS; } else { M.t2 = t; G.dl = t + H2_MS + (M.final ? 2500 : 0); }
+  const cut = M.v ? 45 * (150 - M.v) : 0; // contra time local o relógio corre mais rápido
+  if (h === 1) { M.t = t; G.dl = t + H1_MS - cut; } else { M.t2 = t; G.dl = t + H2_MS - cut + (M.final ? 2500 : 0); }
 }
 function subst(S, M, k, out, inn) {
   const T = P(S, k ? M.d : M.a), xi = k ? M.xd : M.xa; if (M.subs[k] >= MAX_SUB) return false;
@@ -249,6 +276,9 @@ function subst(S, M, k, out, inn) {
 function allyOf(S, pid) { const x = (S.g.allies || []).find(y => y.a === pid || y.b === pid); return x ? (x.a === pid ? x.b : x.a) : null; }
 function attack(S, A, uf, t) {
   const G = S.g, D = P(S, G.own[uf]);
+  if (!D) { // estado sem dono: enfrenta o time local
+    const T = P(S, "uf:" + uf); T.sq = locSquad(T); const M = simInit(A, T, uf, {}); M.loc = 1; M.v = LOC_MPM; G.atk[A.pid] = uf; return openMatch(S, M, t);
+  }
   const betray = allyOf(S, A.pid) === D.pid;
   if (betray) { // traição: a aliança acaba e o traído joga com a torcida revoltada a favor
     G.allies = G.allies.filter(x => !(x.a === A.pid || x.b === A.pid)); A.trai = (A.trai || 0) + 1;
@@ -274,7 +304,12 @@ function afterMatch(S, t) {
   if (!M.final) addLog(S, `${clubOf(A).n} ${M.ga} x ${M.gd} ${clubOf(D).n} em ${UFS[UFI[M.uf]][1]}`, t);
   if (M.final) { const W = M.res === "a" ? A : D, L = W === A ? D : A; W.wins++; L.losses++; G.hist.push({ r: G.round, a: M.a, d: M.d, uf: M.uf, ga: M.ga, gd: M.gd, final: 1 }); L.out = true; L.outBy = W.pid; owned(S, L.pid).forEach(u => G.own[u] = W.pid); return finish(S, W.pid, `Dominação total: venceu o mata-mata final: ${M.ga} x ${M.gd}${M.pens ? ` (${M.pens[0]} x ${M.pens[1]} nos pênaltis)` : ""} contra ${clubOf(L).n}`, t); }
   G.hist.push({ r: G.round, a: M.a, d: M.d, uf: M.uf, ga: M.ga, gd: M.gd });
-  if (M.res === "x") { A.draws++; D.draws++; fx(S, { k: "hold", pid: D.pid, uf: M.uf }, t); return nextTurn(S, t); }
+  if (D.loc) { // time local: não leva jogador de ninguém
+    if (M.res !== "a") { M.res === "x" ? A.draws++ : A.losses++; fx(S, { k: M.res === "x" ? "hold" : "def", pid: D.pid, uf: M.uf }, t); delete D.sq; return embalo(S, t); }
+    A.wins++; G.own[M.uf] = A.pid; M.conq = 1; fx(S, { k: "conq", pid: A.pid, uf: M.uf }, t);
+    G.pickS = { by: A.pid, from: D.pid, n: 1, done: [] }; G.step = "pick"; G.dl = t + Math.min(25, S.settings.tTurn) * 1000; return;
+  }
+  if (M.res === "x") { A.draws++; D.draws++; fx(S, { k: "hold", pid: D.pid, uf: M.uf }, t); return embalo(S, t); }
   const W = M.res === "a" ? A : D, L = W === A ? D : A; W.wins++; L.losses++;
   let n = 1;
   if (W === A) {
@@ -298,16 +333,17 @@ function doPick(S, id, t) {
   fx(S, { k: "pick", pid: W.pid, from: L.pid, n: x.n, ovr: x.ovr }, t); addLog(S, `${clubOf(W).n} levou ${x.n} (${x.ovr}) do ${clubOf(L).n}`, t);
   if (W.sq.length > SQ_MAX) { const worst = W.sq.slice().sort((a, b) => a.ovr - b.ovr)[0]; W.sq.splice(W.sq.indexOf(worst), 1); }
   if (X.n <= 0 || !L.sq.length) {
-    if (L.out) { L.sq.forEach(y => G.pool.push([y.n, y.pos, y.ovr, y.age, clubOf(L).s])); L.sq = []; }
+    if (L.loc) { L.sq.forEach(y => G.pool.push([y.n, y.pos, y.ovr, y.age, clubOf(L).s])); delete L.sq; L.fim = 1; }
+    else if (L.out) { L.sq.forEach(y => G.pool.push([y.n, y.pos, y.ovr, y.age, clubOf(L).s])); L.sq = []; }
     else fillSquad(S, L);
     embalo(S, t);
   } else G.dl = t + Math.max(20, S.settings.tTurn) * 1000;
   return true;
 }
-function embalo(S, t) { // quem conquistou um estado pode atacar mais uma vez na mesma rodada (com o time já cansado)
+function embalo(S, t) { // segundo ataque da vez: enquanto houver estado sem dono todo mundo tem dois; depois, só no embalo de uma conquista
   const G = S.g, M = G.match, p = M && P(S, M.a);
-  if (!S.settings.emb || G.extra || !M || !M.conq || !p || p.out || checkWin(S, t) || !attackable(S, p.pid).length) return S.phase === "game" && !(G.step === "plan" && G.final) ? nextTurn(S, t) : undefined;
-  G.extra = 1; G.turn = p.pid; G.step = "turn"; G.match = null; G.pickS = null; G.dl = t + Math.min(30, S.settings.tTurn) * 1000; fx(S, { k: "emb", pid: p.pid }, t);
+  if (G.extra || !M || !(G.dois || S.settings.emb && M.conq) || !p || p.out || checkWin(S, t) || !attackable(S, p.pid).length) return S.phase === "game" && !(G.step === "plan" && G.final) ? nextTurn(S, t) : undefined;
+  G.extra = G.dois ? 2 : 1; G.turn = p.pid; G.step = "turn"; G.match = null; G.pickS = null; G.dl = t + Math.min(30, S.settings.tTurn) * 1000; if (!G.dois) fx(S, { k: "emb", pid: p.pid }, t);
 }
 function bestPick(L) { return L.sq.slice().sort((a, b) => eff(b) - eff(a))[0]; }
 
@@ -328,6 +364,7 @@ function applyAction(S, a, pid, t) {
   // revanche: mesma sala, mesmos jogadores e configurações, começa direto
   if (a && a.t === "rematch") { if (!applyAction(S, { t: "again" }, pid, t)) return false; applyAction(S, { t: "start" }, pid, t); return true; }
   if (!a || typeof a !== "object") return false;
+  if (/^uf:/.test(pid)) return false; // ninguém joga pelos times locais
   const p = P(S, pid);
   if (a.t === "join") { if (S.phase !== "lobby") return false; return addPlayer(S, pid, a.name); }
   if (a.t === "chat") { const txt = cleanTxt(a.txt, 200); if (!txt) return false; S.chat.push({ n: p ? p.name : "Visitante", c: p ? p.color : "#8d9bb4", txt, t }); if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60); return true; }
@@ -339,7 +376,7 @@ function applyAction(S, a, pid, t) {
     if (a.t === "rename") { const n = cleanTxt(a.name, 16); if (!n) return false; p.name = n; return true; }
     if (a.t === "kick") { if (!host || a.pid === pid) return false; S.players = S.players.filter(x => x.pid !== a.pid); return true; }
     if (a.t === "club") { const i = +a.v; if (!(i >= 0 && i < CLUBES.length) || S.players.some(x => x.pid !== pid && x.club === i)) return false; p.club = i; return true; }
-    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], tTurn: [30, 45, 60], bal: [0, 1, 2], ally: [0, 1], fin: [0, 1], ev: [0, 1], dur: [8, 12, 20, 0], emb: [0, 1] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
+    if (a.t === "set") { if (!host) return false; const opts = { win: ["obj", "dom"], tTurn: [30, 45, 60], bal: [0, 1, 2], ally: [0, 1], fin: [0, 1], ev: [0, 1], emb: [0, 1], mapa: ["sede", "div"] }; if (!opts[a.k]) return false; const v = typeof opts[a.k][0] === "number" ? +a.v : String(a.v); if (!opts[a.k].includes(v)) return false; S.settings[a.k] = v; return true; }
     if (a.t === "start") { if (!host || S.players.length < 2) return false; S.log = []; S.win = null; S.phase = "game"; S.startT = t; start(S, t); return true; }
     return false;
   }
@@ -347,7 +384,7 @@ function applyAction(S, a, pid, t) {
   const G = S.g; if (!G) return false;
   if (a.t === "endgame" && host) { const r = rankAll(S); finish(S, r[0].pid, "O anfitrião encerrou: mais estados no mapa", t); return true; }
   if (S.settings.ally && p && !p.out && !["match", "plan", "half"].includes(G.step)) {
-    if (a.t === "ally") { const q = P(S, String(a.to)); if (!q || q.out || q.pid === pid || allyOf(S, pid) || allyOf(S, q.pid) || G.offers[q.pid]) return false; G.offers[q.pid] = { from: pid, exp: t + 60000 }; fx(S, { k: "allyask", pid, to: q.pid }, t); addLog(S, `${clubOf(p).n} propôs aliança ao ${clubOf(q).n}`, t); return true; }
+    if (a.t === "ally") { const q = P(S, String(a.to)); if (!q || q.loc || q.out || q.pid === pid || allyOf(S, pid) || allyOf(S, q.pid) || G.offers[q.pid]) return false; G.offers[q.pid] = { from: pid, exp: t + 60000 }; fx(S, { k: "allyask", pid, to: q.pid }, t); addLog(S, `${clubOf(p).n} propôs aliança ao ${clubOf(q).n}`, t); return true; }
     if (a.t === "allyok" || a.t === "allyno") { const o = G.offers[pid]; if (!o) return false; delete G.offers[pid]; const q = P(S, o.from); if (a.t === "allyno" || !q || q.out || allyOf(S, pid) || allyOf(S, q.pid)) { addLog(S, `${clubOf(p).n} recusou a aliança com ${q ? clubOf(q).n : "?"}`, t); return true; }
       G.allies.push({ a: q.pid, b: pid, until: G.round + 2 }); fx(S, { k: "ally", pid: q.pid, to: pid }, t); addLog(S, `Aliança fechada: ${clubOf(q).n} e ${clubOf(p).n} até a rodada ${G.round + 2}`, t); return true; }
   }
@@ -359,7 +396,7 @@ function applyAction(S, a, pid, t) {
   }
   if ((G.step === "plan" || G.step === "half") && (pid === G.match.a || pid === G.match.d)) {
     const M = G.match, k = pid === M.a ? 0 : 1;
-    if (a.t === "sty") { if (!STYLES.includes(a.v) || M.pl[pid]) return false; M.pl[pid] = a.v; if (M.pl[M.a] && M.pl[M.d]) runHalf(S, G.step === "plan" ? 1 : 2, t); return true; }
+    if (a.t === "sty") { if (!STYLES.includes(a.v) || M.pl[pid]) return false; M.pl[pid] = a.v; if (M.pl[M.a] && (M.loc || M.pl[M.d])) runHalf(S, G.step === "plan" ? 1 : 2, t); return true; }
     if (a.t === "sub" && G.step === "half" && !M.pl[pid]) return subst(S, M, k, +a.out, +a.in);
     return false;
   }
@@ -373,9 +410,9 @@ function gameTick(S, t) {
   if (G.offers) for (const k in G.offers) if (t > G.offers[k].exp) { delete G.offers[k]; return true; }
   if (G.step === "order" && t >= G.dl) { nextTurn(S, t); return true; }
   if (G.step === "turn") { if (!isOn(S, G.turn) && G.dl - t > 4000) { G.dl = t + 4000; return true; } if (t >= G.dl) { applyAction(S, { t: "pass" }, G.turn, t); return true; } }
-  if (G.step === "match" && t >= G.dl) { G.skip = null; if (G.match.half === 1) { G.step = "half"; G.dl = t + HALF_MS; G.match.pl = {}; } else afterMatch(S, t); return true; }
+  if (G.step === "match" && t >= G.dl) { G.skip = null; if (G.match.half === 1) { G.step = "half"; G.dl = t + (G.match.loc ? LOC_HALF : HALF_MS); G.match.pl = {}; } else afterMatch(S, t); return true; }
   if (G.step === "plan" || G.step === "half") {
-    const M = G.match, wait = [M.a, M.d].filter(x => !M.pl[x] && isOn(S, x)); // quem está offline não segura o jogo
+    const M = G.match, wait = (M.loc ? [M.a] : [M.a, M.d]).filter(x => !M.pl[x] && isOn(S, x)); // quem está offline não segura o jogo
     if (!wait.length || t >= G.dl) { runHalf(S, G.step === "plan" ? 1 : 2, t); return true; }
   }
   if (G.step === "pick") { if (!isOn(S, G.pickS.by) && G.dl - t > 4000) { G.dl = t + 4000; return true; } if (t >= G.dl) { const L = P(S, G.pickS.from), b = bestPick(L); if (b) doPick(S, b.id, t); else nextTurn(S, t); return true; } }
@@ -387,11 +424,12 @@ function view(S, pid) {
   V.players.forEach(p => {
     const R = S.players.find(x => x.pid === p.pid);
     if (S.phase !== "final" && p.pid !== pid) delete p.obj;
-    else if (p.obj) { p.objTxt = objText(S, R.obj); p.objOk = objDone(S, R); }
+    else if (p.obj) { p.objTxt = objText(S, R.obj); p.objOk = objDone(S, R); const d = R.obj.m2 && S.g && OBJS2.find(x => x.id === R.obj.id); if (d) { const O = owned(S, p.pid); p.objP = [d.ufs && d.id !== "big" ? O.filter(u => d.ufs.includes(u)).length : O.length, R.obj.N]; } }
     if (R.sq && S.g) { p.str = Math.round(strength(lineup(R.sq)) * 10) / 10; p.terr = owned(S, p.pid).length; p.inc = income(S, p.pid).v; }
   });
   if (V.g && V.g.match && V.g.match.pl) { const q = V.g.match.pl; V.g.match.chosen = Object.keys(q); V.g.match.pl = q[pid] ? { [pid]: q[pid] } : {}; } // o estilo do rival é segredo até a bola rolar
   if (V.g && S.phase === "game") V.g.can = S.g.turn === pid && S.g.step === "turn" ? attackable(S, pid) : [];
+  if (V.g && V.g.loc) V.g.treg = tregua(S) ? TREGUA : 0;
   return V;
 }
-if (typeof module !== "undefined") module.exports = { DEF, newGame, applyAction, gameTick, view, P, owned, attackable, simulate, simInit, playHalf, lineup, strength, BEATS };
+if (typeof module !== "undefined") module.exports = { DEF, newGame, applyAction, gameTick, view, P, owned, attackable, simulate, simInit, playHalf, lineup, strength, BEATS, semDono };

@@ -749,3 +749,7 @@ body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#f2c94c!i
 .hm-gc .cmd{grid-area:1/2/3/3}
 @media (max-width:900px){.hm-gc .ord{grid-template-columns:1fr}.hm-gc .ord .hlogo{grid-row:auto}}
 html.light .hm-gc .cmd{background:#f3ead0;color:var(--ink)}
+/* estado sem dono: escudo do time local, mais discreto que o dos jogadores */
+.gmap .pin.loc:not(.can) image{opacity:.62}
+.gmap .pin.loc .pinb{stroke-width:2;stroke:#8d9bb4}
+.gmap .pin.loc.can .pinb{stroke:#ffd23f}
