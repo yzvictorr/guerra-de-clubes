@@ -61,3 +61,6 @@ Os 40 clubes das Séries A e B vêm do mesmo banco do Prancheta FC. Os 14 times 
 Os momentos grandes param a tela por alguns segundos: **eliminação** (o escudo racha ao meio), **traição de aliança** (um escudo derruba o outro), **grande final** e **título**. Um toque pula a cena.
 
 No fim da partida, o botão **Mandar o resultado no WhatsApp** gera uma imagem com o mapa final e a classificação. Na primeira partida, dicas curtas aparecem na hora certa (dá para desligar).
+
+## Logo
+O Brasil dividido em estados coloridos dentro de um escudo de clube, entre duas bandeiras. O desenho fica em `src/app.js` (`MARCA` e `LOGO`) e os ícones em `src/icons/` e `docs/`.
