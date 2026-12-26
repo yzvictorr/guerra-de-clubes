@@ -4,6 +4,8 @@ O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenc
 
 🌐 **Jogar:** https://guerra-de-clubes.vercel.app
 
+🧱 **Todos os jogos da turma:** https://central-da-resenha.vercel.app (o botão no topo da página inicial leva até lá)
+
 ## Como funciona
 - Na sala, cada jogador escolhe um de **54 clubes**: os 40 das Séries A e B ou um dos 14 dos outros estados (Sampaio Corrêa, Brasiliense, Amazonas...). Todos os estados têm pelo menos um clube para escolher. A **sede** fica no estado do clube.
 - Se dois amigos escolherem clubes do mesmo estado, um sorteio decide quem fica com a sede de verdade. O outro começa no estado vizinho livre mais próximo, ganha R$ 25 a mais e joga com a torcida a favor quando atacar a sua casa original.
