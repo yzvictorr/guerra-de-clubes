@@ -265,7 +265,7 @@ function kitSVG(k, txt, opt) {
 }
 function kitIdx(av, name) { const m = /^k(\d+)/.exec(av || ""); if (m && AVKITS[+m[1]]) return +m[1]; let h = 0; for (const c of String(name || av || "?")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % AVKITS.length; }
 function kitNum(av) { const m = /\.(\d{1,2})$/.exec(av || ""); return m ? Math.max(1, Math.min(99, +m[1])) : 0; }
-function AV(p) { if (!p) return kitSVG(0, "?"); const n = kitNum(p.av); return kitSVG(kitIdx(p.av, p.name), n ? String(n) : kitIni(p.name)); }
+function AV(p, humor) { return p ? PERS.busto(p, humor) : kitSVG(0, "?"); }
 const KSHORT2 = Object.assign({}, typeof KSHORT !== "undefined" ? KSHORT : {}, { "Chapecoense": "Chape" });
 /* seletor de camisa: armário com a camisa de costas (nome e número) + abas Brasil e Europa */
 function kitPicker(cur, name) {
@@ -367,7 +367,7 @@ function onSrv(m) {
     const prev = S; S = m.S; if (S.now) NET.off = S.now - Date.now();
     NET.queue = NET.queue.filter(it => it.s > (S.seq || 0));
     if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 16) { NET.joined = true; act({ t: "join", name: UI.name }); }
-    if (me() && store("gc_av") && (me().av || "") !== store("gc_av")) act({ t: "avatar", av: store("gc_av") });
+    if (me() && store("gc_av") && ((me().av || "") !== store("gc_av") || me().lk !== PERS.eu())) act({ t: "avatar", av: store("gc_av"), lk: PERS.eu() });
     if (prev && prev.phase !== S.phase) window.scrollTo(0, 0);
     if (!prev) UI.fxSeen = Math.max(0, ...(S.fxl || []).map(f => f.id));
     if (S.g && (S.g.step !== "turn" || S.g.turn !== MYPID)) UI.sel = null;
@@ -429,15 +429,15 @@ function mapSVG(own, opts) {
   opts = opts || {}; const W = GEO.W, H = GEO.H, ox = GEO.ox, oy = GEO.oy;
   const RCOL = { N: "#2fbf71", NE: "#ff9f1c", CO: "#c77dff", SE: "#3fa9f5", S: "#ff4d61" };
   const mo = me() && me().obj, objUF = new Set(mo ? ({ ne: REGIONS.NE[1], ses: REGIONS.SE[1].concat(REGIONS.S[1]), nco: REGIONS.N[1].concat(REGIONS.CO[1]), big: BIG5 }[mo.id] || []) : []);
-  let halo = "", shadow = "", fills = "", marks = "";
+  let halo = "", shadow = "", fills = "", marks = "", bio = "";
   UFS.forEach(u => {
     const k = u[0], o = own ? own[k] : null, p = o ? pl(o) : null, d = GEO.d[k];
     const can = opts.can && opts.can.includes(k), sel = opts.sel === k, fight = opts.fight === k;
-    shadow += `<path d="${d}"/>`;
+    shadow += `<path d="${d}"/>`; bio += `<path d="${d}" fill="url(#bio${u[4]})"/>`;
     // contorno completo de cada estado: traço grosso recortado no próprio formato, então a borda inteira fica visível e não é coberta pelo vizinho
     halo += `<clipPath id="cs${k}"><path d="${d}"/></clipPath><path d="${d}" clip-path="url(#cs${k})" class="stbk"/><path d="${d}" clip-path="url(#cs${k})" class="stb ${p && p.pid === MYPID ? "mine" : ""} ${sel ? "sel" : ""} ${can ? "can" : ""} ${objUF.has(k) ? "obj" : ""}" style="--r:${RCOL[u[4]]}"/>`;
     const dim = opts.can && opts.can.length && !can && !(p && p.pid === MYPID);
-    fills += `<path d="${d}" class="st ${p ? "own" : ""} ${dim ? "dim" : ""} ${can ? "can" : ""} ${sel ? "sel" : ""} ${fight ? "fight" : ""} ${p && p.pid === MYPID ? "mine" : ""} ${objUF.has(k) ? "obj" : ""}" style="--c:${p ? p.color : "#3a4a63"};--r:${RCOL[u[4]]}" ${can ? `data-a="selUF" data-k="${k}"` : `data-a="infoUF" data-k="${k}"`}><title>${esc(u[1])}${p ? " · " + esc(cl(p).n) : ""}${u[6] ? " · " + esc(u[6]) : ""}</title></path>`;
+    fills += `<path d="${d}" class="st ${p ? "own" : ""} ${dim ? "dim" : ""} ${can ? "can" : ""} ${sel ? "sel" : ""} ${fight ? "fight" : ""} ${p && p.pid === MYPID ? "mine" : ""} ${objUF.has(k) ? "obj" : ""}" style="--c:${p ? p.color : "#8f9b74"};--r:${RCOL[u[4]]}" ${can ? `data-a="selUF" data-k="${k}"` : `data-a="infoUF" data-k="${k}"`}><title>${esc(u[1])}${p ? " · " + esc(cl(p).n) : ""}${u[6] ? " · " + esc(u[6]) : ""}</title></path>`;
   });
   UFS.forEach(u => {
     const k = u[0], o = own ? own[k] : null, p = o ? pl(o) : null, T = p ? null : own && S && S.g && own === S.g.own ? locOf(k) : null, C = p ? cl(p) : T ? cl(T) : null, [mx, my, room] = GEO.m[k];
@@ -446,7 +446,7 @@ function mapSVG(own, opts) {
     if (tiny) { marks += `<g class="pin tiny ${can ? "can" : ""} ${sel ? "sel" : ""}" ${can ? `data-a="selUF" data-k="${k}"` : `data-a="infoUF" data-k="${k}"`} style="--c:${col}" transform="translate(${mx} ${my})"><rect x="-11" y="-7" width="22" height="14" rx="7" class="tinyb"/><text y="3.6" class="tinyt">${k}</text><title>${esc(u[1])}${C ? " · " + esc(C.n) : ""}</title></g>`; return; }
     const hp = sede ? (p.hp == null ? 2 : p.hp) : 0;
     marks += `<g class="pin ${T ? "loc" : ""} ${can ? "can" : ""} ${sel ? "sel" : ""} ${big ? "" : "sm"}" ${can ? `data-a="selUF" data-k="${k}"` : `data-a="infoUF" data-k="${k}"`} style="--c:${col}" transform="translate(${mx} ${my + dy}) scale(${sc.toFixed(2)})">
-      <circle r="16" class="pinb"/><clipPath id="pc${k}"><circle r="13"/></clipPath>
+      ${sede ? `<g transform="translate(0 13)">${sedeArt(p.color, "#ffffff")}</g>` : ""}<circle r="16" class="pinb"/><clipPath id="pc${k}"><circle r="13"/></clipPath>
       ${C ? `${NOBG[C.id] ? `<circle cx="-3.4" cy="-5.6" r="3.3" fill="#fff"/>` : ""}<image href="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" x="-12" y="-13" width="24" height="24" preserveAspectRatio="xMidYMid meet" clip-path="url(#pc${k})" ${NOBG[C.id] ? `filter="url(#nowhite)"` : ""}/>` : `<text y="4" class="pin0">${k}</text>`}
       ${big ? `<g transform="translate(0 22)"><rect x="-13" y="-7" width="26" height="14" rx="7" class="pinu"/><text y="3.8" class="pint">${k}</text></g>` : ""}
       ${sede ? `<circle r="19.5" class="sedering"/><g transform="translate(0 -24)"><path d="M-9 4h18l2-9-6 4-5-7-5 7-6-4z" class="crown"/></g><g transform="translate(0 25)">${[0, 1].map(j => `<rect x="${j * 11 - 10}" y="-4" width="9" height="8" rx="2" class="hpip ${j < hp ? "on" : ""}"/>`).join("")}</g>` : ""}
@@ -455,27 +455,23 @@ function mapSVG(own, opts) {
   });
   const RL = { N: [150, 30], NE: [560, 98], CO: [130, 360], SE: [575, 470], S: [205, 590] };
   let regl = ""; Object.entries(RL).forEach(([r, [x, y]]) => regl += `<text class="regl" x="${x + ox}" y="${y + oy}" style="fill:${RCOL[r]}">${REGIONS[r][0].toUpperCase()}</text>`);
-  const defs = `<defs><radialGradient id="sea" cx=".55" cy=".42" r=".8"><stop offset="0" stop-color="#173a63"/><stop offset=".6" stop-color="#0c2140"/><stop offset="1" stop-color="#06111f"/></radialGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(140,190,255,.07)" stroke-width="1"/></pattern>
-    <pattern id="waves" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0 11 q7.5 -6 15 0 t15 0 t15 0 t15 0" fill="none" stroke="rgba(140,190,255,.06)" stroke-width="1.2"/></pattern>
-    <filter id="stsh" x="-5%" y="-5%" width="110%" height="115%"><feGaussianBlur stdDeviation="6"/></filter>
-    <linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>`;
+  const defs = `<defs>${RELEVO.DEFS}<filter id="stsh" x="-5%" y="-5%" width="110%" height="115%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
   const rose = `<g class="rose" transform="translate(${W - 58} ${H - 64})"><circle r="30"/><path d="M0 -26 L6 0 L0 26 L-6 0Z"/><path d="M-26 0 L0 5 L26 0 L0 -5Z" class="r2"/><text y="-33">N</text></g>`;
-  return `<svg class="map gmap" viewBox="0 0 ${W} ${H}">${defs}<rect width="${W}" height="${H}" rx="22" fill="url(#sea)"/><rect width="${W}" height="${H}" rx="22" fill="url(#waves)"/><rect width="${W}" height="${H}" rx="22" fill="url(#grid)"/>${rose}
-    <g transform="translate(${ox} ${oy})"><g class="stshadow" filter="url(#stsh)" transform="translate(5 14)">${shadow}</g><g class="stbase" transform="translate(0 4)">${shadow}</g><g class="sts">${fills}</g><g class="stbs" pointer-events="none">${halo}</g><g class="stshine" pointer-events="none">${shadow}</g></g>
-    ${regl}${marks}</svg>`;
+  return `<svg class="map gmap" viewBox="0 0 ${W} ${H}">${defs}${RELEVO.mar(W, H)}<g transform="translate(${ox} ${oy})"><g class="costa c3">${shadow}</g><g class="costa c2">${shadow}</g><g class="costa c1">${shadow}</g></g>${RELEVO.vizinhos()}
+    <g transform="translate(${ox} ${oy})"><g class="stshadow" filter="url(#stsh)" transform="translate(5 16)">${shadow}</g><g class="terra t3" transform="translate(0 10)">${shadow}</g><g class="terra t2" transform="translate(0 5)">${shadow}</g><g class="stbase">${shadow}</g><g class="sts">${fills}</g><g class="bio" pointer-events="none">${bio}</g><g class="stbs" pointer-events="none">${halo}</g><g class="stshine" pointer-events="none">${shadow}</g></g>
+    ${RELEVO.frota()}${rose}${regl}${marks}</svg>`;
 }
 
 /* ---------- início ---------- */
 function inviteView() {
-  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("gc_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
 // cartão de criar/entrar na sala, usado pela página inicial
 function playCard() {
   return `<div class="card col play" id="jogar">
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link. Cada um escolhe o seu clube.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
-    <div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
+    <div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("gc_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="${UI.streamer ? "password" : "text"}" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
@@ -716,6 +712,22 @@ const SFX = { goal: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.25, "
 function confetti(n) { const box = document.createElement("div"); box.className = "confetti"; const cols = ["#f7c948", "#19c37d", "#3fa9f5", "#ff4d61", "#ffffff"]; box.innerHTML = Array.from({ length: n || 90 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--x:${(Math.random() - .5) * 200}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join(""); document.body.appendChild(box); setTimeout(() => box.remove(), 4000); }
 function banner(html, cls) { const el = document.createElement("div"); el.className = "evb " + (cls || ""); el.innerHTML = html; document.body.appendChild(el); setTimeout(() => el.remove(), 2800); }
 function momElim(f) { const V = cl(pl(f.from)); momento({ k: "queda", kick: "Perdeu a sede", t: esc(V.n), s: `Eliminado por ${esc(cl(pl(f.pid)).n)}, que ficou com todos os seus estados`, selo: "Eliminado", a: crest(V, "md") }); }
+/* conquista: o personagem finca a bandeira do clube e a cor dele se espalha pelo estado */
+function tomada(f) {
+  document.querySelectorAll(".tomada").forEach(e => e.remove());
+  const p = pl(f.pid), C = cl(p), V = f.from ? pl(f.from) : null, k = f.uf, d = GEO.d[k], el = document.createElement("div"); el.className = "tomada"; el.style.setProperty("--c", p.color);
+  el.innerHTML = `<svg viewBox="0 0 680 430" aria-hidden="true"><path d="${d}"/></svg>`; document.body.appendChild(el);
+  const b = el.querySelector("path").getBBox(), z = Math.min(400 / b.width, 250 / b.height), X = 340 - (b.x + b.width / 2) * z, Y = 262 - (b.y + b.height / 2) * z, [mx, my] = GEO.m[k], fx = mx * z + X, fy = my * z + Y, r = Math.hypot(b.width, b.height) * z;
+  const T = "#0e1219", est = `transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${z.toFixed(3)})"`;
+  const pano = "M99 -92C120 -104 140 -78 164 -90C176 -96 186 -94 194 -90V-28C186 -32 176 -34 164 -28C140 -16 120 -42 99 -30Z";
+  el.innerHTML = `<svg viewBox="0 0 680 430" role="img" aria-label="${esc(C.n)} conquistou ${esc(ufN(k))}"><defs><clipPath id="tmE"><path d="${d}" ${est}/></clipPath><clipPath id="tmB"><path d="${pano}"/></clipPath></defs>
+    <g transform="translate(0 20)"><path d="${d}" ${est} fill="${T}" stroke="${T}" stroke-width="${(7 / z).toFixed(2)}" stroke-linejoin="round"/></g>
+    <path d="${d}" ${est} fill="${V ? V.color : "#8f9b74"}"/><g clip-path="url(#tmE)"><circle class="tm-cor" cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${r.toFixed(1)}" fill="${p.color}" style="transform-origin:${fx.toFixed(1)}px ${fy.toFixed(1)}px"/><circle class="tm-onda" cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="#fff" stroke-width="14" style="transform-origin:${fx.toFixed(1)}px ${fy.toFixed(1)}px"/></g>
+    <path d="${d}" ${est} fill="none" stroke="#fff" stroke-width="${(5 / z).toFixed(2)}" stroke-linejoin="round"/>
+    <g transform="translate(${(fx - 97 * .95).toFixed(1)} ${(fy - 140 * .95).toFixed(1)}) scale(.95)"><g class="tm-ele"><ellipse cx="56" cy="147" rx="52" ry="8" fill="${T}" opacity=".35"/><path d="M97 -98V146" stroke="${T}" stroke-width="10" stroke-linecap="round"/><path d="M97 -98V146" stroke="#f3e3b8" stroke-width="4.500" stroke-linecap="round"/><g class="tm-pano"><path d="${pano}" fill="${C.a}"/><path d="M90 -72C120 -84 140 -58 164 -70C176 -76 186 -74 200 -70V-50C186 -54 176 -56 164 -50C140 -38 120 -64 90 -52Z" fill="${C.b}" clip-path="url(#tmB)"/><path d="${pano}" fill="none" stroke="${T}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(146 -60)"><circle r="21" fill="#fff" stroke="${T}" stroke-width="3"/><image href="https://tmssl.akamaized.net/images/wappen/head/${C.id}.png" x="-15" y="-15" width="30" height="30"/></g></g>${PERS.corpo(p, "bandeira")}</g></g></svg>
+    <div class="tm-tx"><b>${esc(C.n)} conquistou ${esc(ufN(k))}</b><span>${esc(p.name)}${V ? ` tomou o estado do ${esc(cl(V).n)}` : " fincou a bandeira"}</span></div>`;
+  SFX.goal(); setTimeout(() => el.classList.add("sai"), 3300); setTimeout(() => el.remove(), 3700);
+}
 function effects(prev) {
   if (!S || !prev) return;
   if (S.phase === "final" && prev.phase !== "final") { (S.fxl || []).filter(f => f.id > UI.fxSeen).forEach(f => { UI.fxSeen = Math.max(UI.fxSeen, f.id); if (f.k === "elim") momElim(f); }); momTitulo({ kick: "Venceu a Guerra de Clubes" }); return; }
@@ -726,7 +738,7 @@ function effects(prev) {
   if (G.turn === MYPID && G.step === "turn" && (PG.turn !== MYPID || PG.step !== "turn")) { SFX.turn(); if (isMobile()) { UI.tab = "mapa"; render(); } }
   (S.fxl || []).filter(f => f.id > UI.fxSeen).forEach(f => {
     UI.fxSeen = Math.max(UI.fxSeen, f.id); const p = pl(f.pid), C = cl(p);
-    if (f.k === "conq") banner(`⚔️ ${esc(C.n)} conquistou ${esc(ufN(f.uf))}`, "gold");
+    if (f.k === "conq") tomada(f);
     if (f.k === "def") banner(`🛡️ ${esc(C.n)} defendeu ${esc(ufN(f.uf))}`);
     if (f.k === "hold") banner(`🤝 Empate: ${esc(C.n)} segura ${esc(ufN(f.uf))}`);
     if (f.k === "ally") banner(`🤝 Aliança: ${esc(C.n)} e ${esc(cl(pl(f.to)).n)}`, "gold");
@@ -767,7 +779,8 @@ document.addEventListener("click", e => {
     case "tab": UI.tab = k; window.scrollTo({ top: 0 }); return r();
     case "chatsheet": if (el.classList.contains("csheet") && e.target !== el) return; UI.cs = !UI.cs; return r();
     case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
-    case "av": store("gc_av", k); if (S && me()) act({ t: "avatar", av: k }); return r();
+    case "pers": if (PERS.toque(k) && S && me()) act({ t: "avatar", av: store("gc_av"), lk: PERS.eu() }); return void render();
+    case "av": store("gc_av", k); if (S && me()) act({ t: "avatar", av: k, lk: PERS.eu() }); return r();
     case "create": case "join": case "rejoin": {
       const n = ($("#nm") && $("#nm").value.trim()) || UI.name; if (!n) { UI.err = "Coloque seu nome."; return r(); }
       UI.name = n.slice(0, 16); store("gc_name", UI.name); UI.err = "";

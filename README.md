@@ -17,6 +17,9 @@ O War do futebol brasileiro. Cada amigo comanda um clube de verdade, com o elenc
 - Toda rodada: cada clube recebe a renda dos seus estados e a **ordem de ataque é sorteada**. Todos os clubes jogam em toda rodada.
 - Na sua vez: contrate no **seu mercado** e **ataque um estado que faça fronteira com algum estado seu**. Quando acabarem os estados sem dono, é um ataque por rodada (com o **embalo** ligado, quem conquista um estado pode atacar mais uma vez). Se preferir, treine: o elenco descansa.
 
+- Cada um monta o seu **personagem** (rosto, cabelo, barba e acessórios) e veste a camisa do clube que escolher. É o mesmo editor do Traíra FC.
+- Quando alguém conquista um estado, o personagem finca a bandeira do clube no mapa e a cor dele se espalha pelo território.
+
 ## Mercado
 Cada clube tem o seu mercado, renovado toda rodada: 3 agentes livres (jogadores dos clubes que ninguém escolheu) e 1 **estrela internacional** ⭐ de um grande clube do mundo.
 
@@ -51,7 +54,7 @@ Com a opção ligada, algumas rodadas começam com um evento: **Copa do Brasil**
 🏟️ Estádios gigantes (mando maior) · 🌱 Celeiros (revelam jovens da base de vez em quando) · estados ricos rendem mais (SP, RJ, MG...).
 
 ## O mapa
-O contorno de cada estado é o real, e cada região tem a sua cor na borda. O escudo de quem domina aparece dentro do estado. Desenho dos estados: [svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (CC BY 4.0).
+O contorno de cada estado é o real, e cada região tem a sua cor na borda. O escudo de quem domina aparece dentro do estado, e a sede tem um estádio nas cores do jogador. O mapa tem relevo, mar com navios, os países vizinhos e a vegetação de cada região (o desenho fica em `src/relevo.js`). Desenho dos estados: [svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (CC BY 4.0).
 
 ## Opções da sala
 Como vencer (objetivo secreto ou dominação total), começo do mapa (só a sede ou dividido), embalo, tempo por jogada, elencos (equilibrados, reais ou sorteados), alianças, mata-mata final e eventos aleatórios.

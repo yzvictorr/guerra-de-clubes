@@ -755,3 +755,37 @@ html.light .hm-gc .cmd{background:#f3ead0;color:var(--ink)}
 .gmap .pin.loc:not(.can) image{opacity:.62}
 .gmap .pin.loc .pinb{stroke-width:2;stroke:#8d9bb4}
 .gmap .pin.loc.can .pinb{stroke:#ffd23f}
+
+/* ===== mapa em relevo: mar, vizinhos, vegetação e estádio-sede ===== */
+.gmap .costa path{fill:none;stroke:#7fd3ea;stroke-linejoin:round}.gmap .costa.c1 path{stroke-width:12;opacity:.5}.gmap .costa.c2 path{stroke-width:28;opacity:.2}.gmap .costa.c3 path{stroke-width:50;opacity:.12}
+.gmap .terra path{stroke-width:2.5;stroke-linejoin:round}.gmap .terra.t3 path{fill:#3b2716;stroke:#3b2716}.gmap .terra.t2 path{fill:#7a5430;stroke:#7a5430}
+.gmap .stbase path{fill:#2b3323;stroke:#2b3323}.gmap .stshadow path{opacity:.35}
+.gmap .st{fill:var(--c)}.gmap .st:not(.own){fill:#8f9b74}.gmap .st.dim{opacity:.72;filter:saturate(.8)}
+.gmap .st.can{fill:color-mix(in srgb,var(--c) 84%,#fff);animation:stcan2 1.3s ease-in-out infinite alternate}@keyframes stcan2{to{filter:brightness(1.12)}}
+.gmap .bio path{opacity:.2}
+.gmap .vizn text{font:800 12px var(--body);fill:#c5cfae;opacity:.6;letter-spacing:.14em;text-anchor:middle}
+.gmap .navio{animation:navio 5s ease-in-out infinite alternate}.gmap .navio.n2{animation-duration:8s}@keyframes navio{from{transform:translate(-5px,0) rotate(-1deg)}to{transform:translate(7px,-2px) rotate(1.5deg)}}
+.gmap .rose circle{fill:#0b2c4ecc;stroke:#bfe6ff88}.gmap .rose path{fill:#ffd23f}.gmap .rose .r2{fill:#e9e4d6}.gmap .rose text{fill:#fff}
+.gmap .regl{stroke:#0b1a12;stroke-opacity:.85;stroke-width:5px}
+@media(prefers-reduced-motion:reduce){.gmap .navio,.gmap .st.can{animation:none}}
+.hmap .gmap .vizi{display:none}
+
+/* ---- editor do personagem ---- */
+.persed{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;width:100%;margin-top:6px}
+.pe-eu{display:grid;gap:8px;align-content:start;justify-items:center}.pe-eu svg{width:100%;height:auto;max-height:200px}
+.pe-sort,.pe-abas button{font:inherit;font-weight:700;font-size:14px;color:inherit;background:transparent;border:1.5px solid currentColor;border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.pe-abas{display:flex;gap:6px;flex-wrap:wrap}.pe-abas button{opacity:.75}.pe-abas button.on{opacity:1;box-shadow:inset 0 -4px 0 var(--acc,#f7c948)}
+.pe-vit{max-height:264px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 4px 2px}.pe-h{font-size:14px;font-weight:700;margin:10px 0 5px;text-transform:none;letter-spacing:0}
+.pe-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.po-b{appearance:none;border:2px solid transparent;background:#e9e4d6;border-radius:10px;padding:2px;aspect-ratio:1;cursor:pointer;min-width:0}.po-b svg{display:block;width:100%;height:100%}.po-b.tinta{padding:5px}.po-b i{display:block;width:100%;height:100%;border-radius:7px;box-shadow:inset 0 0 0 2px rgba(20,32,43,.35)}
+.po-b.on{border-color:var(--acc,#f7c948);box-shadow:0 0 0 2px #14202b}.po-b:focus-visible,.pe-sort:focus-visible,.pe-abas button:focus-visible{outline:3px solid #7cd1f5;outline-offset:2px}
+@media (max-width:560px){.persed{grid-template-columns:88px minmax(0,1fr);gap:10px}.pe-abas button{padding:7px 9px;font-size:13px}.pe-sort{padding:7px 8px;font-size:13px}.pe-vit{max-height:220px}}
+
+/* ---- conquista de um estado ---- */
+.tomada{position:fixed;inset:0;z-index:85;display:grid;place-content:center;justify-items:center;pointer-events:none;background:rgba(7,12,22,.72);animation:tmIn .25s both;transition:opacity .35s}.tomada.sai{opacity:0}
+.tomada>svg{width:min(860px,96vw);height:auto;max-height:66vh;overflow:visible}
+.tm-tx{display:grid;gap:4px;text-align:center;color:#fff;padding:0 16px;animation:tmTx .4s 1.050s both}.tm-tx b{font:400 clamp(24px,4.6vw,46px)/1.05 var(--display);text-wrap:balance}.tm-tx span{font:600 clamp(15px,2vw,19px)/1.35 var(--body);color:#dbe3f2}
+.tm-ele{animation:tmCai .5s .2s cubic-bezier(.5,0,.9,.5) both}.tm-pano{transform-box:fill-box;transform-origin:0 50%;animation:tmPano .7s .7s ease-in-out infinite alternate}
+.tm-cor{animation:tmCor 1.1s .7s cubic-bezier(.2,.7,.3,1) both}.tm-onda{animation:tmCor .9s .7s ease-out both,tmSome .5s 1.2s both}
+@keyframes tmIn{from{opacity:0}}@keyframes tmTx{from{opacity:0;transform:translateY(14px)}}@keyframes tmCai{from{opacity:0;transform:translateY(-330px)}30%{opacity:1}}@keyframes tmCor{from{transform:scale(0)}}@keyframes tmSome{to{opacity:0}}@keyframes tmPano{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.94)}}
+@media (prefers-reduced-motion:reduce){.tm-ele,.tm-pano,.tm-cor,.tm-tx{animation:none}.tm-onda{display:none}}
