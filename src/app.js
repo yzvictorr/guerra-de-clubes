@@ -883,11 +883,14 @@ setInterval(() => { const t = document.querySelector(".dica .tx"); if (t && t.te
 
 /* ---------- modo claro (guardado no aparelho) ---------- */
 (function () { try { if (localStorage.getItem("cg_light") === "1") document.documentElement.classList.add("light"); } catch (e) { } })();
+// a barra do navegador no celular acompanha o tema
+function corBarra() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.classList.contains("light") ? "#e6dcc0" : "#0e120a"; }
+corBarra();
 function thmBtn() { const on = document.documentElement.classList.contains("light"); return `<button class="btn sm ghost icb thm" data-a="lighttog" title="${on ? "Modo escuro" : "Modo claro"}">${ico(on ? "lua" : "sol")}</button>`; }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-a="lighttog"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const html = document.documentElement; html.classList.add("thm-anim"); const on = html.classList.toggle("light"); setTimeout(() => html.classList.remove("thm-anim"), 450);
-  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { }
+  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { } corBarra();
   document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol"); x.title = on ? "Modo escuro" : "Modo claro"; });
 }, true);
 
