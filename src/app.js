@@ -354,7 +354,7 @@ function srvConnect(code, create) {
   NET.code = code; store("gc_last", code);
   let ws; try { ws = new WebSocket(srvUrl(code)); } catch (e) { return srvRetry(); }
   NET.ws = ws;
-  ws.onopen = () => { NET.tries = 0; ws.send(JSON.stringify({ t: "hello", pid: MYPID, code, create: create ? { name: UI.name } : undefined })); if (NET.queue.length) srvSend({ t: "in", q: NET.queue }); };
+  ws.onopen = () => { NET.tries = 0; ws.send(JSON.stringify({ t: "hello", pid: MYPID, tok: ctTok() || undefined, code, create: create ? { name: UI.name } : undefined })); if (NET.queue.length) srvSend({ t: "in", q: NET.queue }); };
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onSrv(m); };
   ws.onclose = () => { if (NET.ws === ws) { NET.ws = null; srvRetry(); } };
   clearInterval(NET.hb); NET.hb = setInterval(() => srvSend({ t: "hb" }), 15000);
@@ -399,7 +399,7 @@ function render() {
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${window.tipBar ? tipBar() : ""}${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : ""));
+  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${window.tipBar ? tipBar() : ""}${S ? room() : homeView()}</main>` + (UI.qr ? qrModal() : "") + (UI.sqOf && S && S.g ? squadModal(UI.sqOf) : ""));
   if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -464,7 +464,7 @@ function mapSVG(own, opts) {
 
 /* ---------- início ---------- */
 function inviteView() {
-  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("gc_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${codeTxt(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("gc_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}">${contaLinha()}<button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
 // cartão de criar/entrar na sala, usado pela página inicial
 function playCard() {
@@ -472,7 +472,7 @@ function playCard() {
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link. Cada um escolhe o seu clube.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
     <div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("gc_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("gc_av"), UI.name)}</div></div>
-    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="${UI.streamer ? "password" : "text"}" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
+    ${window.CG_SERVER ? `${contaLinha()}<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="${UI.streamer ? "password" : "text"}" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
     <div class="err">${esc(UI.err)}</div></div>`;
@@ -680,7 +680,7 @@ setInterval(liveMatch, 200);
 /* ---------- fim ---------- */
 function finalView() {
   const w = S.win, W = pl(w.pid), C = cl(W);
-  return `<section class="champ2" style="--c:${W.color}"><div class="champtf">${trofeu3d(trofeuDe())}</div><span class="kick">Campeão da Guerra de Clubes</span><h1>${esc(C.n)}</h1><p>${tag(w.pid)} · ${esc(w.reason)}</p></section>${shareTop()}
+  return `<section class="champ2" style="--c:${W.color}"><div class="champtf">${trofeu3d(trofeuDe())}</div><span class="kick">Campeão da Guerra de Clubes</span><h1>${esc(C.n)}</h1><p>${tag(w.pid)} · ${esc(w.reason)}</p></section>${contaPontos()}${shareTop()}
   ${timelineHTML(S.g && S.g.tl, { title: "Estados de cada clube por rodada" })}
   <div class="grid2"><div class="card col"><h3>Mapa final</h3>${mapSVG(S.g ? S.g.own : {}, {})}</div>
   <div class="card col"><h3>Classificação</h3><table class="tbl rank"><tr><th>#</th><th>Clube</th><th>Estados</th><th>V-E-D</th><th>💰</th></tr>${w.rank.map((r, k) => { const p = pl(r.pid); return `<tr class="${r.pid === MYPID ? "hum" : ""}"><td class="num">${k + 1}</td><td><span class="row nowrap">${crest(cl(p), "sm")}${esc(cl(p).n)}${r.out ? ` <span class="pill bad">eliminado</span>` : ""}</span><small class="muted">${esc(p.name)}${r.obj ? " · 🎯 " + esc(r.obj) + (r.objOk ? " ✓" : "") : ""}</small></td><td class="num">${r.terr}</td><td class="num">${r.w}-${r.d}-${r.l}</td><td class="num">${money(r.money)}</td></tr>`; }).join("")}</table></div></div>
@@ -688,15 +688,6 @@ function finalView() {
 }
 
 /* ---------- regras, QR ---------- */
-function rulesModal() {
-  return `<div class="modal" data-a="rulesclose"><div class="mbox rules" data-stop="1"><button class="btn sm ghost mx" data-a="rulesclose">${ic("x")}</button><span class="kick">Regras</span><h2>Guerra de Clubes</h2>
-    <p>Cada jogador escolhe um clube brasileiro, com o elenco de verdade. A sede fica no estado do clube, e no começo ela é tudo o que você tem. Cada um dos outros estados é defendido por um clube de lá, também com o elenco de verdade: para crescer, é preciso ir lá e ganhar. Estados como Acre e Roraima são mais fáceis; São Paulo e Rio são os mais difíceis e os que mais rendem.</p>
-    <h4>A rodada</h4><p>No começo de cada rodada todo mundo recebe a renda dos seus estados (a sede rende igual para todos) e a ordem de ataque é sorteada. Todos os clubes jogam em toda rodada. Na sua vez você pode contratar no mercado e então <b>atacar um estado que faça fronteira com algum estado seu</b>, ou treinar para descansar o elenco. Enquanto houver estado sem dono são <b>2 ataques por rodada</b>. Depois é um só, mas com o <b>embalo</b> ligado quem conquista um estado pode atacar mais uma vez. Se você ficar cercado, pode ir de voo fretado até o estado sem dono mais próximo.</p><p>Nas 3 primeiras rodadas vale a <b>trégua das sedes</b>: ninguém pode atacar a sede de ninguém.</p>
-    <h4>A batalha</h4><p>Antes do jogo, os dois técnicos escolhem o estilo em segredo: <b>Pressão ganha de Posse, Posse ganha de Contra-ataque e Contra-ataque ganha de Pressão</b>. No <b>intervalo</b> dá para trocar o estilo e fazer até 3 substituições: quem entra vem com gás novo. Quem defende tem mando de campo, maior em estádios gigantes 🏟️ e na própria sede. <b>Só quem ataca cansa</b> (o time viajou e jogou fora); quem defende joga em casa e não perde fôlego. O cansaço baixa uma rodada por vez, e passar a vez para treinar descansa mais. Jogadores podem ser expulsos (suspensos no jogo seguinte) ou se lesionar.</p>
-    <h4>Depois do jogo</h4><p>Se o atacante vence, fica com o estado e escolhe um jogador do elenco rival. Empate: o estado continua com quem defendeu. Se o atacante perde, é o defensor quem leva um jogador dele (o time de um estado sem dono não leva ninguém). A <b>sede</b> 👑 tem muralha: a primeira vitória nela só derruba a muralha (o estado continua com o dono e você leva 1 jogador). Uma segunda vitória lá elimina o rival: você fica com todos os estados dele e escolhe 3 jogadores. O mando de campo na sede também é o maior do mapa.</p>
-    <h4>Como vencer</h4><p>Não tem limite de rodadas: a guerra só acaba quando alguém vence. No modo <b>objetivo secreto</b>, cada um recebe uma missão (conquistar regiões, dominar X estados ou eliminar um rival) e ganha quem cumprir a sua primeiro. No modo <b>dominação total</b>, ganha quem ficar com os 27 estados. Nos dois modos, eliminar todos os rivais também dá a vitória.</p><h4>Alianças e mata-mata</h4><p>Dá para propor aliança a um rival por 2 rodadas: aliados não se atacam, e quem trai leva desvantagem no jogo. Se a opção de mata-mata estiver ligada, quando sobrarem 2 clubes eles decidem tudo num jogo em campo neutro (com pênaltis se empatar) e o vencedor fica com o mapa inteiro.</p>
-    <h4>Mapa dividido</h4><p>Quem prefere o começo do War pode trocar na sala: os 27 estados já começam divididos entre os jogadores, com um ataque por rodada, sem trégua e com objetivos maiores.</p><h4>Eventos aleatórios</h4><p>Se a opção estiver ligada, algumas rodadas começam com um evento: Copa do Brasil (dois clubes sorteados jogam em campo neutro valendo R$ 60 mi), janela de transferências (mercado maior e mais barato), crise no clube que lidera (elenco cansado e multa) ou patrocínio master para quem tem menos estados.</p><h4>Estados especiais</h4><p>🌱 Celeiros revelam jovens da base de vez em quando. Os estados ricos (SP, RJ, MG...) rendem mais dinheiro.</p></div></div>`;
-}
 function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><button class="btn sm ghost mx" data-a="qrclose">${ic("x")}</button><h3>Aponte a câmera</h3><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${codeTxt(S.code)}</b></div></div>`; }
 function drawQR() {
   const go = () => { const el = $("#qrc"); if (!el || !window.qrcode) return; const q = qrcode(0, "M"); q.addData(roomLink(S.code)); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
@@ -767,7 +758,7 @@ document.addEventListener("click", e => {
   const r = () => render();
   switch (a) {
     case "home": return;
-    case "rules": UI.rules = true; return r(); case "rulesclose": UI.rules = false; return r();
+    case "rules": return gdAbre("regras");
     case "qr": UI.qr = true; return r(); case "qrclose": UI.qr = false; return r();
     case "squad": UI.sqOf = k; return r(); case "sqclose": UI.sqOf = null; return r();
     case "streamer": UI.streamer = !UI.streamer; store("gc_streamer", UI.streamer ? "1" : null); toast(UI.streamer ? "Modo streamer ligado: o código da sala fica escondido." : "Modo streamer desligado."); render(); break;
@@ -814,7 +805,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => { if (e.target.id === "nm") UI.name = e.target.value; });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id === "chatin") { e.preventDefault(); document.querySelector('[data-a="chat"]').click(); }
-  if (e.key === "Escape") { UI.rules = false; UI.qr = false; UI.sqOf = null; render(); }
+  if (e.key === "Escape") { UI.qr = false; UI.sqOf = null; render(); }
 });
 (function boot() {
   if (!/^k\d+/.test(store("gc_av") || "")) store("gc_av", "k" + Math.floor(Math.random() * AVKITS.length) + "." + (1 + Math.floor(Math.random() * 11)));
