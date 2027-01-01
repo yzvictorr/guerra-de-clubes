@@ -1,0 +1,72 @@
+/* Guerra: mesa de comando. Madeira, mapa de papel, pastas de operação */
+html.nova{--paper:#2c1d12;--panel:#f0e3c0;--panel2:#e3d2a4;--ink:#33281a;--muted:#6a5838;--edge:#a98c55;--acc:#a8321f;--acc2:#4c6b2a;--on-acc:#fff6df;--hard:#4a3517;--gold:#a8321f}
+html.nova,html.nova body{background:#2c1d12!important}
+html.nova body{background:radial-gradient(ellipse 70% 62% at 38% 38%,#ffdf9a2e,#0000 60%),radial-gradient(ellipse at 45% 40%,#0000 45%,#0b0603d9 100%),repeating-linear-gradient(0deg,#0000 0 74px,#1a0f07 74px 77px),repeating-linear-gradient(2deg,#4b3220 0 5px,#432c1b 5px 11px,#4e3522 11px 15px)!important;background-attachment:fixed!important}
+html.nova body::before,html.nova body::after{display:none!important}
+html.nova .top,html.nova header.top{background:#1d130b!important;border-bottom:3px solid #8c6a35!important;box-shadow:0 6px 16px #0008!important}
+html.nova .top .brand,html.nova .top .brand span{color:#f0e3c0!important}html.nova .top .brand b{color:#e0a83e!important}
+html.nova .top .chip,html.nova .top .btn{background:#33241640!important;color:#f0e3c0!important;border-color:#8c6a35!important;box-shadow:none!important}
+html.nova .top .chip b{color:#fff!important}
+/* mapa de papel aberto na mesa */
+html.nova .mapcard{background:#dcc893!important;border:0!important;border-radius:3px!important;padding:16px!important;position:relative;box-shadow:0 22px 44px #000b,0 2px 0 #b79e63!important;transform:rotate(-.5deg);overflow:visible!important}
+html.nova .mapcard::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;display:block!important;background:linear-gradient(90deg,#0000 32.8%,#7a5f2855 33.2%,#fff6d640 33.6%,#0000 34.4%,#0000 66%,#7a5f2855 66.5%,#fff6d640 66.9%,#0000 67.6%),linear-gradient(#0000 49.2%,#7a5f2855 49.8%,#fff6d640 50.2%,#0000 51%);opacity:1!important;inset:0;transform:none;width:auto;height:auto}
+html.nova .mapcard::after{display:none!important}
+html.nova .gmap{background:#dcc893!important;border-radius:0!important;filter:none}
+html.nova .gmap>rect,html.nova .gmap .mar,html.nova .gmap>g:not([transform]):not([class*=pin]):not(.rose):not(.setas){opacity:0}
+html.nova .gmap .costa path{fill:none!important;stroke:#8d744066!important}
+html.nova .gmap .costa{opacity:.9}
+html.nova .gmap .terra path{fill:#8d7440!important}
+html.nova .gmap .stbase path{fill:#efe2ba!important}
+html.nova .gmap .st{fill:color-mix(in srgb,var(--c) 82%,#efe2ba)!important;opacity:1!important;filter:none}
+html.nova .gmap .st:not(.own){fill:#efe2ba!important}
+html.nova .gmap .st.can{fill:color-mix(in srgb,#e8b53c 60%,#efe2ba)!important}
+html.nova .gmap .st.can.own{fill:color-mix(in srgb,var(--c) 70%,#ffd86b)!important}
+html.nova .gmap .bio{opacity:.1!important}
+html.nova .gmap .stshine{display:none}
+html.nova .gmap .stbk{stroke:#43351c!important;stroke-width:3!important}
+html.nova .gmap .stb{stroke:#43351c!important;stroke-width:2.4!important;opacity:1}
+html.nova .gmap .stb.mine{stroke:#1e160a!important;stroke-width:5!important}
+html.nova .gmap .stb.can{stroke:#a8321f!important;stroke-width:5!important;stroke-dasharray:9 5!important}
+html.nova .gmap .regl{fill:#6b5426!important;stroke:none!important;font-family:"Special Elite",monospace!important;font-size:19px!important;letter-spacing:.1em;opacity:.85}
+html.nova .gmap .rose{color:#6b5426}html.nova .gmap .rose *{fill:#dcc893;stroke:#6b5426}html.nova .gmap .rose text{fill:#6b5426;stroke:none}
+/* alfinete no lugar da bolinha */
+html.nova .gmap .pin:not(.tiny){filter:drop-shadow(0 5px 3px #0007)}
+html.nova .gmap .pinb{fill:#fff8e4!important;stroke:var(--c)!important;stroke-width:3.4!important}
+html.nova .gmap .pinu{fill:#33281a!important;stroke:none!important}html.nova .gmap .pint{fill:#f0e3c0!important}
+html.nova .gmap .haste{stroke:#2b2113;stroke-width:3}
+html.nova .mleg{background:none!important;color:#4a3a1e!important;border-color:#b79e63!important}html.nova .mleg *{color:#4a3a1e!important}
+/* pastas */
+html.nova .card:not(.mapcard):not(.sqc){background:linear-gradient(#f5ead0,#eddfba)!important;color:#33281a;border:1px solid #b79e63!important;border-radius:2px!important;box-shadow:0 10px 22px #0009!important;position:relative;overflow:visible!important}
+html.nova aside .card:not(.mapcard){margin-top:22px;border-top:8px solid #c29a55!important}
+html.nova aside .card:not(.mapcard)::before{content:""!important;display:block!important;position:absolute;left:-1px;right:auto;bottom:auto;top:-24px;width:132px;height:18px;background:#c29a55!important;border-radius:5px 14px 0 0;transform:none!important;opacity:1!important;box-shadow:none;clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+html.nova aside .card:not(.mapcard)::after{content:""!important;display:block!important;position:absolute;right:74px;left:auto;top:-22px;bottom:auto;width:15px;height:46px;border:3px solid #8f989d;border-radius:9px;background:none!important;opacity:1!important;transform:rotate(4deg)!important;box-shadow:inset 0 0 0 2px #0000}
+html.nova .card h3,html.nova .kick{font-family:"Special Elite",monospace!important;color:#7d2416!important;letter-spacing:.03em}
+html.nova .kick{background:none!important;border:2px solid #a8321f!important;color:#a8321f!important;padding:3px 8px 1px!important;border-radius:2px!important;transform:rotate(-1.5deg);box-shadow:none!important;clip-path:none!important}
+html.nova .kick::before,html.nova .kick::after{display:none!important}
+html.nova .log>div{background:none!important;color:#4a3a1e!important;border:0!important;border-bottom:1px dashed #b79e63!important;border-radius:0!important;font-family:"Special Elite",monospace;font-size:14px;padding:7px 2px!important}
+html.nova .flash{background:#e3d2a4!important;color:#33281a!important;border:1px solid #b79e63!important;border-radius:2px!important}
+html.nova .btn{background:#fbf3dc!important;color:#33281a!important;border:2px solid #7a5f2f!important;border-radius:3px!important;box-shadow:0 2px 0 #7a5f2f!important}
+html.nova .btn.gold{background:#a8321f!important;color:#fff6df!important;border-color:#6d1c0f!important;box-shadow:0 3px 0 #6d1c0f!important}
+html.nova .tipbar{background:#f7efd9!important;color:#33281a!important;border:0!important;border-radius:2px!important;box-shadow:0 8px 16px #0007}html.nova .tipbar *{color:#33281a}html.nova .tipbar button:not(.off){color:#fff6df!important;background:#a8321f!important}
+html.nova input,html.nova select,html.nova textarea{background:#fffaf0!important;color:#33281a!important;border:1px solid #a98c55!important}
+html.nova .muted,html.nova small{color:#6a5838}
+html.nova .foot,html.nova footer{color:#d9c79c!important}
+
+html.nova .mk,html.nova [class*=mkt],html.nova [class*=merc]{color:#33281a}
+html.nova aside .card [class*=row]:has(>.btn.gold),html.nova .card .of,html.nova .card .ofr{background:#fbf3dc!important}
+html.nova .pill{background:#e3d2a4!important;color:#33281a!important;border-color:#a98c55!important}
+html.nova .top :is(.chip,.btn,.cenbt){background:#3a2817!important;color:#f0e3c0!important;border-color:#8c6a35!important}
+html.nova .top :is(.chip,.btn,.cenbt) :is(b,span,small,.num){color:#ffe7b0!important}
+html.nova .top .chip .btn{background:#4f3820!important}
+html.nova .btn.ghost{background:#f7efd9!important;color:#33281a!important}html.nova .top .btn.ghost{background:#3a2817!important;color:#f0e3c0!important}
+html.nova .seg .on,html.nova .kg-tabs .on,html.nova .tabs .on{background:#a8321f!important;color:#fff6df!important}html.nova .seg .on *,html.nova .kg-tabs .on *,html.nova .tabs .on *{color:#fff6df!important}
+html.nova .kg-tabs button:not(.on){background:#fbf3dc!important;color:#33281a!important}
+html.nova .dica{background:#f7efd9!important;color:#33281a!important;border:0!important}html.nova .dica *{color:#33281a!important}
+html.nova .hm{background:none!important}html.nova .hm::before,html.nova .hm::after{display:none!important}
+html.nova .hm>h1,html.nova .hm h1{color:#ffe7b0!important}html.nova .hm.batt :is(h2){color:#ffe7b0!important}
+html.nova .hm.batt li{background:#f0e3c0!important;border-radius:2px;box-shadow:0 8px 16px #0008}html.nova .hm.batt li *{color:#33281a}html.nova .hm.batt li .num{color:#a8321f!important}
+html.nova .gmap .tiny .pinb{stroke:#7a5f2f!important}
+html.nova .top .chip b{background:none!important;box-shadow:none!important;-webkit-text-fill-color:currentColor}
+html.nova .batt .sede{background:#f0e3c0!important;border-color:#a98c55!important}html.nova .batt .sede,html.nova .batt .sede *{color:#33281a!important}
+html.nova .kitg2[data-tab="0"] .kg-tabs .t0,html.nova .kitg2[data-tab="1"] .kg-tabs .t1{background:#a8321f!important;color:#fff6df!important}
+html.nova body #app .top .chip b,html.nova body #app .top .chip .num{color:#ffe7b0!important}
