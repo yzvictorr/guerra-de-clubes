@@ -1,5 +1,14 @@
 [
  {
+  "d": "2027-01-02",
+  "t": "Mapa mais leve no celular",
+  "i": [
+    "Mexer no <b>personagem</b> não joga mais a tela para o topo: ela fica onde você estava.",
+   "O jogo ficou <b>mais leve no celular</b>: acabaram as engasgadas de quando o relógio andava.",
+   "No celular, os barcos do mapa ficam parados para o jogo responder mais rápido."
+  ]
+ },
+ {
   "d": "2027-01-01",
   "t": "Visual de mapa de guerra e acampamento",
   "i": [

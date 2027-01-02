@@ -90,3 +90,10 @@ O Brasil dividido em estados coloridos dentro de um escudo de clube, entre duas 
 - **Personagem:** montado na página inicial (`src/personagem.js`). Na sala de espera, cada pessoa tem uma barraca com a bandeira da sua cor (`src/espera.js`).
 - A sala de espera não repete a lista de nomes: coroa, clube e o botão de tirar ficam junto de cada pessoa.
 - **Modo streamer:** além do código da sala, cobre o objetivo secreto e o estilo de jogo. Tocar na tampa mostra por 3 segundos. A lista fica em `src/segredos-lista.js` e o resto em `src/segredo.js`, igual nos jogos que usam.
+
+## Leveza no celular 📱
+- `temhas.py` troca, na hora do build, cada regra `:has()` do CSS por uma classe posta por um script pequeno. Com `:has()`, até o relógio andando fazia o celular recalcular a página inteira.
+- A largura da tela fica guardada em `LARG` e só muda no `resize`. Não leia `innerWidth` dentro de timer.
+- Brilhos e barras que se repetem animam com `translate` e `scale`, nunca com `left` ou `width`.
+- Abaixo de 900 px os barcos do mapa não balançam, porque isso redesenhava o mapa inteiro.
+- Mensagens acumuladas da sala viram um desenho só (`chegaS`), e as caixas com rolagem própria ficam onde estavam (`setApp`, em `src/app.js`).
